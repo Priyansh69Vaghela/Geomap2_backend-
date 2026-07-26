@@ -1,0 +1,140 @@
+<%- include('partials/navbar') %>
+<%- include('partials/drawer') %>
+
+<div class="flex min-h-[calc(100vh-4rem)] bg-slate-950 text-slate-100">
+  <%- include('partials/sidebar') %>
+
+  <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-8 overflow-y-auto max-w-5xl">
+    
+    <div>
+      <h1 class="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
+        <span class="material-symbols-outlined text-indigo-400">person_add</span>
+        <span>Family Members</span>
+      </h1>
+      <p class="text-sm text-slate-400 mt-1">Add and manage members of your family group</p>
+    </div>
+
+    <!-- Alert Notifications -->
+    <% if (error) { %>
+      <div class="flex items-center gap-3 p-4 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-400 text-sm">
+        <span class="material-symbols-outlined text-xl">error</span>
+        <span><%= error %></span>
+      </div>
+    <% } %>
+
+    <% if (success) { %>
+      <div class="flex items-center gap-3 p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400 text-sm">
+        <span class="material-symbols-outlined text-xl">check_circle</span>
+        <span><%= success %></span>
+      </div>
+    <% } %>
+
+    <% if (!group) { %>
+      <div class="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-6 text-amber-400 space-y-4">
+        <p class="text-sm font-semibold">You need to create a family group first before adding members.</p>
+        <a href="/group" class="inline-flex items-center gap-2 px-4 py-2 bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold text-xs rounded-xl transition">
+          <span>Go to Group Creation</span>
+          <span class="material-symbols-outlined text-sm">arrow_forward</span>
+        </a>
+      </div>
+    <% } else { %>
+      
+      <!-- Add Member Form Card -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+        <h2 class="text-lg font-bold text-white">Add New Member</h2>
+
+        <form action="/members/add" method="POST" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label for="name" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Member Name</label>
+            <input 
+              type="text" 
+              id="name" 
+              name="name" 
+              required 
+              placeholder="e.g. Alice Smith"
+              class="w-full bg-slate-950 border border-slate-800 text-white text-sm rounded-xl px-4 py-3 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 placeholder:text-slate-600"
+            >
+          </div>
+
+          <div>
+            <label for="email" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Member Email</label>
+            <input 
+              type="email" 
+              id="email" 
+              name="email" 
+              required 
+              placeholder="alice@family.com"
+              class="w-full bg-slate-950 border border-slate-800 text-white text-sm rounded-xl px-4 py-3 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 placeholder:text-slate-600"
+            >
+          </div>
+
+          <div>
+            <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Password</label>
+            <input 
+              type="password" 
+              id="password" 
+              name="password" 
+              placeholder="Default: 123456"
+              class="w-full bg-slate-950 border border-slate-800 text-white text-sm rounded-xl px-4 py-3 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 placeholder:text-slate-600"
+            >
+          </div>
+
+          <div class="sm:col-span-3 pt-2">
+            <button 
+              type="submit" 
+              class="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs rounded-xl transition shadow-lg shadow-indigo-600/30 flex items-center gap-2"
+            >
+              <span class="material-symbols-outlined text-lg">person_add</span>
+              <span>Add Member to Group</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Current Group Members Table -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+        <h2 class="text-lg font-bold text-white">Group Members List (<%= members.length %>)</h2>
+
+        <% if (members.length === 0) { %>
+          <p class="text-xs text-slate-500 py-4">No members added to this group yet.</p>
+        <% } else { %>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-300">
+              <thead class="bg-slate-800/60 text-slate-400 uppercase text-[10px] tracking-wider font-semibold">
+                <tr>
+                  <th class="py-3 px-4 rounded-l-xl">Member Name</th>
+                  <th class="py-3 px-4">Email</th>
+                  <th class="py-3 px-4">Role</th>
+                  <th class="py-3 px-4 rounded-r-xl text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800">
+                <% members.forEach(m => { %>
+                  <tr class="hover:bg-slate-800/40 transition">
+                    <td class="py-3 px-4 font-semibold text-white flex items-center gap-3">
+                      <div class="w-8 h-8 rounded-lg bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center text-xs font-bold">
+                        <%= m.name.charAt(0).toUpperCase() %>
+                      </div>
+                      <span><%= m.name %></span>
+                    </td>
+                    <td class="py-3 px-4 text-slate-400"><%= m.email %></td>
+                    <td class="py-3 px-4">
+                      <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-slate-800 border border-slate-700 text-slate-300">
+                        <%= m.role %>
+                      </span>
+                    </td>
+                    <td class="py-3 px-4 text-right">
+                      <a href="/routes?memberId=<%= m._id %>" class="text-xs text-indigo-400 hover:text-indigo-300 font-medium">Assign Route</a>
+                    </td>
+                  </tr>
+                <% }); %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </div>
+
+    <% } %>
+
+  </main>
+</div>

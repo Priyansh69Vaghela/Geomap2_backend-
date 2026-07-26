@@ -1,0 +1,126 @@
+<%- include('partials/navbar') %>
+<%- include('partials/drawer') %>
+
+<div class="flex min-h-[calc(100vh-4rem)] bg-slate-950 text-slate-100">
+  <%- include('partials/sidebar') %>
+
+  <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 overflow-y-auto">
+    
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
+          <span class="material-symbols-outlined text-indigo-400">map</span>
+          <span>Family Member Live Tracking</span>
+        </h1>
+        <p class="text-sm text-slate-400 mt-1">Real-time GPS tracking map displaying live positions and shortest road route paths</p>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs text-slate-400 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+        <span>Polling live updates every 5s</span>
+      </div>
+    </div>
+
+    <!-- Dynamic Out-Of-Route Alert Box -->
+    <div id="admin-alert-banner" class="hidden p-4 bg-rose-500/20 border border-rose-500/40 rounded-2xl text-rose-300 text-sm flex items-center gap-3">
+      <span class="material-symbols-outlined text-2xl text-rose-400 animate-bounce">warning</span>
+      <div>
+        <p class="font-bold text-rose-200">OUT OF ROUTE ALERT DETECTED!</p>
+        <p class="text-xs text-rose-300" id="alert-member-names">One or more family members have left their assigned safe route path.</p>
+      </div>
+    </div>
+
+    <!-- Live Map Card -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl space-y-3">
+      <div id="live-tracking-map" class="w-full h-[550px] rounded-xl border border-slate-800 overflow-hidden z-10"></div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  let map;
+  const memberMarkers = {};
+  const routePolylines = {};
+
+  document.addEventListener('DOMContentLoaded', () => {
+    map = L.map('live-tracking-map').setView([28.6139, 77.2090], 11);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    fetchLocations();
+    setInterval(fetchLocations, 5000);
+  });
+
+  async function fetchOSRMRoutePoints(sLat, sLng, eLat, eLng) {
+    try {
+      const url = `https://router.project-osrm.org/route/v1/driving/${sLng},${sLat};${eLng},${eLat}?overview=full&geometries=geojson`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.routes && data.routes.length > 0) {
+        return data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    return [[sLat, sLng], [eLat, eLng]];
+  }
+
+  async function fetchLocations() {
+    try {
+      const res = await fetch('/api/location/group-locations');
+      const data = await res.json();
+
+      if (!data.success) return;
+
+      const locations = data.locations || [];
+      const routes = data.routes || [];
+
+      let hasAlert = false;
+
+      // Render routes with OSRM shortest road paths
+      for (const r of routes) {
+        if (!routePolylines[r._id]) {
+          L.marker([r.startLatitude, r.startLongitude]).addTo(map).bindPopup("Route Start");
+          L.marker([r.endLatitude, r.endLongitude]).addTo(map).bindPopup("Destination");
+          
+          const color = r.status === 'off_route' ? '#f43f5e' : '#6366f1';
+          const roadPoints = await fetchOSRMRoutePoints(r.startLatitude, r.startLongitude, r.endLatitude, r.endLongitude);
+          
+          routePolylines[r._id] = L.polyline(roadPoints, { color, weight: 5 }).addTo(map);
+        }
+
+        if (r.status === 'off_route') {
+          hasAlert = true;
+        }
+      }
+
+      // Render live member markers
+      locations.forEach(loc => {
+        const mName = loc.memberId ? loc.memberId.name : 'Member';
+        const latLng = [loc.latitude, loc.longitude];
+
+        if (memberMarkers[loc._id]) {
+          memberMarkers[loc._id].setLatLng(latLng);
+        } else {
+          memberMarkers[loc._id] = L.marker(latLng)
+            .addTo(map)
+            .bindPopup(`<b>${mName}</b><br>Updated: ${new Date(loc.updatedAt).toLocaleTimeString()}`);
+        }
+      });
+
+      const alertBanner = document.getElementById('admin-alert-banner');
+      if (hasAlert) {
+        alertBanner.classList.remove('hidden');
+      } else {
+        alertBanner.classList.add('hidden');
+      }
+
+    } catch (e) {
+      console.error("Failed to fetch group locations:", e);
+    }
+  }
+</script>

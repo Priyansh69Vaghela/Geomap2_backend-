@@ -1,0 +1,94 @@
+<%- include('partials/navbar') %>
+<%- include('partials/drawer') %>
+
+<div class="flex min-h-[calc(100vh-4rem)] bg-slate-950 text-slate-100">
+  <%- include('partials/sidebar') %>
+
+  <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-8 overflow-y-auto max-w-4xl">
+    
+    <div>
+      <h1 class="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
+        <span class="material-symbols-outlined text-indigo-400">diversity_3</span>
+        <span>Family Group Setup</span>
+      </h1>
+      <p class="text-sm text-slate-400 mt-1">Create and manage your central family group</p>
+    </div>
+
+    <!-- Alert Notifications -->
+    <% if (error) { %>
+      <div class="flex items-center gap-3 p-4 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-400 text-sm">
+        <span class="material-symbols-outlined text-xl">error</span>
+        <span><%= error %></span>
+      </div>
+    <% } %>
+
+    <% if (success) { %>
+      <div class="flex items-center gap-3 p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400 text-sm">
+        <span class="material-symbols-outlined text-xl">check_circle</span>
+        <span><%= success %></span>
+      </div>
+    <% } %>
+
+    <% if (group) { %>
+      <!-- Existing Group Details Card -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+          <div>
+            <span class="text-[10px] uppercase font-bold text-indigo-400 tracking-wider">Active Group</span>
+            <h2 class="text-2xl font-bold text-white mt-1"><%= group.groupName %></h2>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center">
+            <span class="material-symbols-outlined text-2xl">shield</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+          <div class="p-4 bg-slate-800/50 rounded-xl border border-slate-700/50">
+            <p class="text-xs text-slate-400">Family Head (Admin)</p>
+            <p class="font-semibold text-white mt-1"><%= user.name %> (<%= user.email %>)</p>
+          </div>
+          <div class="p-4 bg-slate-800/50 rounded-xl border border-slate-700/50">
+            <p class="text-xs text-slate-400">Total Group Members</p>
+            <p class="font-semibold text-white mt-1"><%= group.members.length %> Members</p>
+          </div>
+        </div>
+
+        <div class="pt-2">
+          <a href="/members" class="inline-flex items-center justify-center gap-2 px-5 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs rounded-xl shadow-lg transition">
+            <span class="material-symbols-outlined text-lg">person_add</span>
+            <span>Add Family Members</span>
+          </a>
+        </div>
+      </div>
+    <% } else { %>
+      <!-- Create Group Form -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+        <h2 class="text-lg font-bold text-white">Create Family Group</h2>
+        <p class="text-xs text-slate-400">As the Family Head, create a group to start adding members and monitoring live locations.</p>
+
+        <form action="/group/create" method="POST" class="space-y-4">
+          <div>
+            <label for="groupName" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Group Name</label>
+            <input 
+              type="text" 
+              id="groupName" 
+              name="groupName" 
+              required 
+              placeholder="e.g. Smith Family Guardian Group"
+              class="w-full bg-slate-950 border border-slate-800 text-white text-sm rounded-xl px-4 py-3 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 placeholder:text-slate-600"
+            >
+          </div>
+
+          <button 
+            type="submit" 
+            class="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs rounded-xl transition shadow-lg shadow-indigo-600/30 flex items-center gap-2"
+          >
+            <span class="material-symbols-outlined text-lg">add_circle</span>
+            <span>Create Group</span>
+          </button>
+        </form>
+      </div>
+    <% } %>
+
+  </main>
+</div>

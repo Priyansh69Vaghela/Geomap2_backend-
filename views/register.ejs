@@ -1,0 +1,102 @@
+<div class="min-h-screen flex flex-col justify-center items-center bg-slate-900 px-4 py-12">
+  <div class="w-full max-w-md space-y-8 bg-slate-800/80 backdrop-blur-md p-8 rounded-2xl border border-slate-700/60 shadow-2xl">
+    
+    <!-- Header -->
+    <div class="text-center">
+      <div class="inline-flex items-center justify-center w-14 h-14 bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 rounded-2xl mb-4">
+        <span class="material-symbols-outlined text-3xl">person_add</span>
+      </div>
+      <h2 class="text-2xl font-bold text-white tracking-tight">Create Account</h2>
+      <p class="text-sm text-slate-400 mt-1">Register for Family Guardian System</p>
+    </div>
+
+    <!-- Error Alert -->
+    <% if (error) { %>
+      <div class="flex items-center gap-3 p-4 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-400 text-sm">
+        <span class="material-symbols-outlined text-xl shrink-0">error</span>
+        <span><%= error %></span>
+      </div>
+    <% } %>
+
+    <!-- Register Form -->
+    <form action="/register" method="POST" class="space-y-5">
+      <div>
+        <label for="name" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Full Name</label>
+        <div class="relative">
+          <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xl">person</span>
+          <input 
+            type="text" 
+            id="name" 
+            name="name" 
+            required 
+            placeholder="John Doe"
+            class="w-full bg-slate-900/90 border border-slate-700 text-white text-sm rounded-xl pl-11 pr-4 py-3 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition placeholder:text-slate-500"
+          >
+        </div>
+      </div>
+
+      <div>
+        <label for="email" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Email Address</label>
+        <div class="relative">
+          <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xl">mail</span>
+          <input 
+            type="email" 
+            id="email" 
+            name="email" 
+            required 
+            placeholder="john@family.com"
+            class="w-full bg-slate-900/90 border border-slate-700 text-white text-sm rounded-xl pl-11 pr-4 py-3 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition placeholder:text-slate-500"
+          >
+        </div>
+      </div>
+
+      <div>
+        <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Password</label>
+        <div class="relative">
+          <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xl">lock</span>
+          <input 
+            type="password" 
+            id="password" 
+            name="password" 
+            required 
+            minlength="6"
+            placeholder="At least 6 characters"
+            class="w-full bg-slate-900/90 border border-slate-700 text-white text-sm rounded-xl pl-11 pr-4 py-3 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition placeholder:text-slate-500"
+          >
+        </div>
+      </div>
+
+      <div>
+        <label for="role" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Role</label>
+        <div class="relative">
+          <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xl">badge</span>
+          <select 
+            id="role" 
+            name="role" 
+            class="w-full bg-slate-900/90 border border-slate-700 text-white text-sm rounded-xl pl-11 pr-4 py-3 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition appearance-none cursor-pointer"
+          >
+            <option value="admin">Family Head (Admin)</option>
+            <option value="member" selected>Family Member</option>
+          </select>
+          <span class="material-symbols-outlined absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xl pointer-events-none">expand_more</span>
+        </div>
+      </div>
+
+      <button 
+        type="submit" 
+        class="w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm rounded-xl transition shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 group"
+      >
+        <span>Create Account</span>
+        <span class="material-symbols-outlined text-lg group-hover:translate-x-1 transition-transform">arrow_forward</span>
+      </button>
+    </form>
+
+    <!-- Footer link -->
+    <div class="text-center pt-4 border-t border-slate-700/60">
+      <p class="text-xs text-slate-400">
+        Already have an account? 
+        <a href="/login" class="text-indigo-400 hover:text-indigo-300 font-semibold underline underline-offset-2 ml-1">Sign In</a>
+      </p>
+    </div>
+  </div>
+</div>

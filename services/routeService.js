@@ -1,0 +1,73 @@
+const Route = require('../models/routeModel');
+const LiveLocation = require('../models/liveLocationModel');
+const { isOutOfRoute } = require('../utils/distanceUtils');
+
+// Assign or update route for a family member
+const assignRoute = async ({ memberId, startLatitude, startLongitude, endLatitude, endLongitude }) => {
+  let route = await Route.findOne({ memberId });
+
+  if (route) {
+    route.startLatitude = startLatitude;
+    route.startLongitude = startLongitude;
+    route.endLatitude = endLatitude;
+    route.endLongitude = endLongitude;
+    route.status = 'assigned';
+    await route.save();
+  } else {
+    route = await Route.create({
+      memberId,
+      startLatitude,
+      startLongitude,
+      endLatitude,
+      endLongitude,
+      status: 'assigned'
+    });
+  }
+
+  return route;
+};
+
+// Get route for a member
+const getMemberRoute = async (memberId) => {
+  return await Route.findOne({ memberId });
+};
+
+// Update live location and check out-of-route status
+const updateLiveLocation = async (memberId, latitude, longitude) => {
+  // Update or insert live location
+  const liveLocation = await LiveLocation.findOneAndUpdate(
+    { memberId },
+    { latitude, longitude, updatedAt: new Date() },
+    { upsert: true, new: true }
+  );
+
+  // Check against assigned route
+  const route = await Route.findOne({ memberId });
+  let alertStatus = { outOfRoute: false, distanceMeters: 0 };
+
+  if (route) {
+    alertStatus = isOutOfRoute(
+      latitude,
+      longitude,
+      route.startLatitude,
+      route.startLongitude,
+      route.endLatitude,
+      route.endLongitude
+    );
+
+    if (alertStatus.outOfRoute) {
+      route.status = 'off_route';
+    } else {
+      route.status = 'active';
+    }
+    await route.save();
+  }
+
+  return { liveLocation, route, alertStatus };
+};
+
+module.exports = {
+  assignRoute,
+  getMemberRoute,
+  updateLiveLocation
+};

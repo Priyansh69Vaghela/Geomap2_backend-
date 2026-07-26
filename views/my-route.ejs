@@ -1,0 +1,116 @@
+<%- include('partials/navbar') %>
+<%- include('partials/drawer') %>
+
+<div class="flex min-h-[calc(100vh-4rem)] bg-slate-950 text-slate-100">
+  <%- include('partials/sidebar') %>
+
+  <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-8 overflow-y-auto max-w-5xl">
+    
+    <div>
+      <h1 class="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
+        <span class="material-symbols-outlined text-emerald-400">route</span>
+        <span>My Assigned Safe Route</span>
+      </h1>
+      <p class="text-sm text-slate-400 mt-1">View the start location, destination, and shortest road route set by your Family Head</p>
+    </div>
+
+    <% if (!assignedRoute) { %>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-4 shadow-xl">
+        <span class="material-symbols-outlined text-4xl text-slate-500">wrong_location</span>
+        <h2 class="text-lg font-bold text-white">No Route Assigned Yet</h2>
+        <p class="text-xs text-slate-400">Your Family Head has not assigned a destination route to you yet.</p>
+      </div>
+    <% } else { %>
+      
+      <!-- Route Overview Card -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl shadow-xl flex items-center gap-3">
+          <span class="material-symbols-outlined text-emerald-400 text-2xl">trip_origin</span>
+          <div>
+            <p class="text-xs text-slate-400">Start Location</p>
+            <p class="text-sm font-bold text-white"><%= assignedRoute.startLatitude.toFixed(4) %>, <%= assignedRoute.startLongitude.toFixed(4) %></p>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl shadow-xl flex items-center gap-3">
+          <span class="material-symbols-outlined text-rose-400 text-2xl">location_on</span>
+          <div>
+            <p class="text-xs text-slate-400">End Location</p>
+            <p class="text-sm font-bold text-white"><%= assignedRoute.endLatitude.toFixed(4) %>, <%= assignedRoute.endLongitude.toFixed(4) %></p>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl shadow-xl flex items-center gap-3">
+          <span class="material-symbols-outlined text-indigo-400 text-2xl">directions_car</span>
+          <div>
+            <p class="text-xs text-slate-400">Road Route Distance</p>
+            <span id="member-distance-text" class="text-xs font-bold text-emerald-400">Calculating...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Leaflet Route Map -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Assigned Shortest Road Path</h3>
+          <a href="/share-location" class="text-xs text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1">
+            <span>Share Live Location</span>
+            <span class="material-symbols-outlined text-sm">my_location</span>
+          </a>
+        </div>
+        <div id="member-route-map" class="w-full h-96 rounded-xl border border-slate-800 overflow-hidden z-10"></div>
+      </div>
+
+    <% } %>
+
+  </main>
+</div>
+
+<% if (assignedRoute) { %>
+<script>
+  document.addEventListener('DOMContentLoaded', async () => {
+    const startLat = parseFloat('<%= assignedRoute.startLatitude %>');
+    const startLng = parseFloat('<%= assignedRoute.startLongitude %>');
+    const endLat = parseFloat('<%= assignedRoute.endLatitude %>');
+    const endLng = parseFloat('<%= assignedRoute.endLongitude %>');
+
+    const map = L.map('member-route-map').setView([startLat, startLng], 12);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    L.marker([startLat, startLng]).addTo(map).bindPopup("Start Location");
+    L.marker([endLat, endLng]).addTo(map).bindPopup("Destination");
+
+    const polyline = L.polyline([], { color: '#10b981', weight: 5 }).addTo(map);
+
+    // Fetch shortest driving road path from OSRM
+    try {
+      const url = `https://router.project-osrm.org/route/v1/driving/${startLng},${startLat};${endLng},${endLat}?overview=full&geometries=geojson`;
+      const res = await fetch(url);
+      const data = await res.json();
+
+      if (data.routes && data.routes.length > 0) {
+        const routeData = data.routes[0];
+        const distKm = (routeData.distance / 1000).toFixed(2);
+        const mins = Math.round(routeData.duration / 60);
+
+        document.getElementById('member-distance-text').innerText = `${distKm} km (${mins} mins)`;
+
+        const roadCoords = routeData.geometry.coordinates.map(c => [c[1], c[0]]);
+        polyline.setLatLngs(roadCoords);
+
+        const bounds = L.latLngBounds(roadCoords);
+        map.fitBounds(bounds.pad(0.15));
+      } else {
+        polyline.setLatLngs([[startLat, startLng], [endLat, endLng]]);
+      }
+    } catch (e) {
+      console.error(e);
+      polyline.setLatLngs([[startLat, startLng], [endLat, endLng]]);
+    }
+  });
+</script>
+<% } %>
