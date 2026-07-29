@@ -1,15 +1,19 @@
-<aside class="w-64 bg-slate-900 border-r border-slate-800 text-slate-300 hidden lg:flex flex-col shrink-0 h-[calc(100vh-4rem)] sticky top-16">
+<aside
+  class="w-64 bg-slate-900 border-r border-slate-800 text-slate-300 hidden lg:flex flex-col shrink-0 h-[calc(100vh-4rem)] sticky top-16">
   <div class="p-4 space-y-6 flex-1 overflow-y-auto">
-    
+
     <!-- User Badge -->
     <div class="p-3.5 bg-slate-800/80 rounded-2xl border border-slate-700/60 flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center font-bold text-sm">
-        <%= typeof user !== 'undefined' && user ? user.name.charAt(0).toUpperCase() : 'U' %>
+      <div
+        class="w-10 h-10 rounded-xl bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center font-bold text-sm">
+        <%= typeof user !=='undefined' && user ? user.name.charAt(0).toUpperCase() : 'U' %>
       </div>
       <div class="overflow-hidden">
-        <p class="text-xs font-bold text-white truncate"><%= typeof user !== 'undefined' && user ? user.name : 'User' %></p>
+        <p class="text-xs font-bold text-white truncate">
+          <%= typeof user !=='undefined' && user ? user.name : 'User' %>
+        </p>
         <span class="inline-block text-[10px] uppercase font-bold text-indigo-400 tracking-wider">
-          <%= typeof user !== 'undefined' && user && user.role === 'admin' ? 'Family Head' : 'Family Member' %>
+          <%= typeof user !=='undefined' && user && user.role==='admin' ? 'Family Head' : 'Family Member' %>
         </span>
       </div>
     </div>
@@ -17,45 +21,52 @@
     <!-- Navigation Menu -->
     <nav class="space-y-1">
       <p class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">Main Navigation</p>
-      
-      <a href="/dashboard" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold hover:bg-indigo-600/10 hover:text-indigo-400 transition text-slate-300">
+
+      <a href="/dashboard"
+        class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold hover:bg-indigo-600/10 hover:text-indigo-400 transition text-slate-300">
         <span class="material-symbols-outlined text-xl">dashboard</span>
         <span>Dashboard</span>
       </a>
 
-      <% if (typeof user !== 'undefined' && user && user.role === 'admin') { %>
+      <% if (typeof user !=='undefined' && user && user.role==='admin' ) { %>
         <!-- Admin Menu -->
-        <a href="/group" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold hover:bg-indigo-600/10 hover:text-indigo-400 transition text-slate-300">
+        <a href="/group"
+          class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold hover:bg-indigo-600/10 hover:text-indigo-400 transition text-slate-300">
           <span class="material-symbols-outlined text-xl">diversity_3</span>
           <span>Family Group</span>
         </a>
 
-        <a href="/members" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold hover:bg-indigo-600/10 hover:text-indigo-400 transition text-slate-300">
+        <a href="/members"
+          class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold hover:bg-indigo-600/10 hover:text-indigo-400 transition text-slate-300">
           <span class="material-symbols-outlined text-xl">person_add</span>
           <span>Add & Manage Members</span>
         </a>
 
-        <a href="/routes" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold hover:bg-indigo-600/10 hover:text-indigo-400 transition text-slate-300">
+        <a href="/routes"
+          class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold hover:bg-indigo-600/10 hover:text-indigo-400 transition text-slate-300">
           <span class="material-symbols-outlined text-xl">alt_route</span>
           <span>Assign Routes</span>
         </a>
 
-        <a href="/tracking" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold hover:bg-indigo-600/10 hover:text-indigo-400 transition text-slate-300">
+        <a href="/tracking"
+          class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold hover:bg-indigo-600/10 hover:text-indigo-400 transition text-slate-300">
           <span class="material-symbols-outlined text-xl">map</span>
           <span>Live Tracking Map</span>
         </a>
-      <% } else if (typeof user !== 'undefined' && user && user.role === 'member') { %>
-        <!-- Member Menu -->
-        <a href="/my-route" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold hover:bg-indigo-600/10 hover:text-indigo-400 transition text-slate-300">
-          <span class="material-symbols-outlined text-xl">route</span>
-          <span>My Assigned Route</span>
-        </a>
+        <% } else if (typeof user !=='undefined' && user && user.role==='member' ) { %>
+          <!-- Member Menu -->
+          <a href="/my-route"
+            class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold hover:bg-indigo-600/10 hover:text-indigo-400 transition text-slate-300">
+            <span class="material-symbols-outlined text-xl">route</span>
+            <span>My Assigned Route</span>
+          </a>
 
-        <a href="/share-location" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold hover:bg-indigo-600/10 hover:text-indigo-400 transition text-slate-300">
-          <span class="material-symbols-outlined text-xl">my_location</span>
-          <span>Share Live Location</span>
-        </a>
-      <% } %>
+          <a href="/share-location"
+            class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold hover:bg-indigo-600/10 hover:text-indigo-400 transition text-slate-300">
+            <span class="material-symbols-outlined text-xl">my_location</span>
+            <span>Share Live Location</span>
+          </a>
+          <% } %>
     </nav>
   </div>
 </aside>

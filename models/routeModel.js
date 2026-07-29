@@ -28,7 +28,14 @@ const routeSchema = new mongoose.Schema(
       type: String,
       enum: ['assigned', 'active', 'completed', 'off_route'],
       default: 'assigned'
-    }
+    },
+    wrongRoutePoints: [
+      {
+        latitude: { type: Number, required: true },
+        longitude: { type: Number, required: true },
+        timestamp: { type: Date, default: Date.now }
+      }
+    ]
   },
   {
     timestamps: true

@@ -1,269 +1,376 @@
 <%- include('partials/navbar') %>
-<%- include('partials/drawer') %>
+  <%- include('partials/drawer') %>
 
-<div class="flex min-h-[calc(100vh-4rem)] bg-slate-950 text-slate-100">
-  <%- include('partials/sidebar') %>
+    <div class="flex min-h-[calc(100vh-4rem)] bg-slate-950 text-slate-100">
+      <%- include('partials/sidebar') %>
 
-  <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 overflow-y-auto max-w-6xl">
-    
-    <div>
-      <h1 class="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-        <span class="material-symbols-outlined text-indigo-400">alt_route</span>
-        <span>Interactive Route Assignment (Shortest Road Network)</span>
-      </h1>
-      <p class="text-sm text-slate-400 mt-1">Click on the map to set start location & destination. Starts automatically from your current GPS location!</p>
-    </div>
+        <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 overflow-y-auto max-w-6xl">
 
-    <!-- Alert Notifications -->
-    <% if (error) { %>
-      <div class="flex items-center gap-3 p-4 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-400 text-sm">
-        <span class="material-symbols-outlined text-xl">error</span>
-        <span><%= error %></span>
-      </div>
-    <% } %>
-
-    <% if (success) { %>
-      <div class="flex items-center gap-3 p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400 text-sm">
-        <span class="material-symbols-outlined text-xl">check_circle</span>
-        <span><%= success %></span>
-      </div>
-    <% } %>
-
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      
-      <!-- Control Panel -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6 flex flex-col justify-between">
-        <form action="/routes/assign" method="POST" class="space-y-6" id="assign-route-form">
-          
-          <!-- Member Selection -->
           <div>
-            <label for="memberId" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Select Family Member</label>
-            <select 
-              id="memberId" 
-              name="memberId" 
-              required 
-              onchange="window.location.href='/routes?memberId=' + this.value"
-              class="w-full bg-slate-950 border border-slate-800 text-white text-sm rounded-xl px-4 py-3 focus:outline-none focus:border-indigo-500"
-            >
-              <option value="" disabled <%= !selectedMemberId ? 'selected' : '' %>>Select family member...</option>
-              <% members.forEach(m => { %>
-                <option value="<%= m._id %>" <%= selectedMemberId && selectedMemberId.toString() === m._id.toString() ? 'selected' : '' %>>
-                  <%= m.name %> (<%= m.email %>)
-                </option>
-              <% }); %>
-            </select>
+            <h1 class="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
+              <span class="material-symbols-outlined text-indigo-400">alt_route</span>
+              <span>Interactive Route Assignment (Shortest Road Network)</span>
+            </h1>
+            <p class="text-sm text-slate-400 mt-1">Click on the map to set start location & destination. Starts
+              automatically from your current GPS location!</p>
           </div>
 
-          <!-- Hidden Coordinate Inputs -->
-          <input type="hidden" id="startLatitude" name="startLatitude" value="<%= assignedRoute ? assignedRoute.startLatitude : '' %>">
-          <input type="hidden" id="startLongitude" name="startLongitude" value="<%= assignedRoute ? assignedRoute.startLongitude : '' %>">
-          <input type="hidden" id="endLatitude" name="endLatitude" value="<%= assignedRoute ? assignedRoute.endLatitude : '' %>">
-          <input type="hidden" id="endLongitude" name="endLongitude" value="<%= assignedRoute ? assignedRoute.endLongitude : '' %>">
+          <!-- Alert Notifications -->
+          <% if (error) { %>
+            <div
+              class="flex items-center gap-3 p-4 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-400 text-sm">
+              <span class="material-symbols-outlined text-xl">error</span>
+              <span>
+                <%= error %>
+              </span>
+            </div>
+            <% } %>
 
-          <!-- Live Point & Road Route Info Cards -->
-          <div class="space-y-3">
-            <div class="p-3.5 bg-slate-950/80 rounded-xl border border-slate-800 flex items-center justify-between">
-              <div class="flex items-center gap-2.5">
-                <span class="w-3 h-3 rounded-full bg-emerald-500 ring-4 ring-emerald-500/20"></span>
-                <div>
-                  <p class="text-[10px] uppercase font-bold text-slate-400">Start Location (Current GPS / Custom)</p>
-                  <p class="text-xs font-mono font-semibold text-white mt-0.5" id="display-start-coords">
-                    <%= assignedRoute ? assignedRoute.startLatitude.toFixed(4) + ', ' + assignedRoute.startLongitude.toFixed(4) : 'Acquiring Current GPS...' %>
-                  </p>
+              <% if (success) { %>
+                <div
+                  class="flex items-center gap-3 p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400 text-sm">
+                  <span class="material-symbols-outlined text-xl">check_circle</span>
+                  <span>
+                    <%= success %>
+                  </span>
                 </div>
-              </div>
-              <button type="button" onclick="setSelectMode('start')" class="px-2.5 py-1 text-[10px] font-bold uppercase rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20">Set</button>
-            </div>
+                <% } %>
 
-            <div class="p-3.5 bg-slate-950/80 rounded-xl border border-slate-800 flex items-center justify-between">
-              <div class="flex items-center gap-2.5">
-                <span class="w-3 h-3 rounded-full bg-rose-500 ring-4 ring-rose-500/20"></span>
-                <div>
-                  <p class="text-[10px] uppercase font-bold text-slate-400">End Destination</p>
-                  <p class="text-xs font-mono font-semibold text-white mt-0.5" id="display-end-coords">
-                    <%= assignedRoute ? assignedRoute.endLatitude.toFixed(4) + ', ' + assignedRoute.endLongitude.toFixed(4) : 'Click map to set' %>
-                  </p>
-                </div>
-              </div>
-              <button type="button" onclick="setSelectMode('end')" class="px-2.5 py-1 text-[10px] font-bold uppercase rounded bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500/20">Set</button>
-            </div>
+                  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-            <!-- Route Stats Box -->
-            <div class="p-3 bg-slate-950/60 rounded-xl border border-slate-800 flex items-center justify-between text-xs">
-              <div class="flex items-center gap-2 text-indigo-400">
-                <span class="material-symbols-outlined text-base">directions_car</span>
-                <span class="font-semibold text-slate-300">Shortest Road Route:</span>
-              </div>
-              <span id="route-distance-text" class="font-bold text-white">Calculating...</span>
-            </div>
-          </div>
+                    <!-- Control Panel -->
+                    <div
+                      class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6 flex flex-col justify-between">
+                      <form action="/routes/assign" method="POST" class="space-y-6" id="assign-route-form">
 
-          <!-- Instructions Card -->
-          <div class="p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-xs text-indigo-300 space-y-1">
-            <p class="font-bold flex items-center gap-1">
-              <span class="material-symbols-outlined text-sm">my_location</span> Automatic GPS Detection:
-            </p>
-            <p class="text-[11px] text-slate-300">Uses your real current GPS position for Start location! Click on the map to set destination.</p>
-          </div>
+                        <!-- Member Selection -->
+                        <div>
+                          <label for="memberId"
+                            class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Select
+                            Family Member</label>
+                          <select id="memberId" name="memberId" required
+                            onchange="window.location.href='/routes?memberId=' + this.value"
+                            class="w-full bg-slate-950 border border-slate-800 text-white text-sm rounded-xl px-4 py-3 focus:outline-none focus:border-indigo-500">
+                            <option value="" disabled <%=!selectedMemberId ? 'selected' : '' %>>Select family member...
+                            </option>
+                            <% members.forEach(m=> { %>
+                              <option value="<%= m._id %>" <%=selectedMemberId &&
+                                selectedMemberId.toString()===m._id.toString() ? 'selected' : '' %>>
+                                <%= m.name %> (<%= m.email %>)
+                              </option>
+                              <% }); %>
+                          </select>
+                        </div>
 
-          <button 
-            type="submit" 
-            class="w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs rounded-xl transition shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2"
-          >
-            <span class="material-symbols-outlined text-lg">save</span>
-            <span>Save Assigned Route</span>
-          </button>
-        </form>
-      </div>
+                        <!-- Hidden Coordinate Inputs -->
+                        <input type="hidden" id="startLatitude" name="startLatitude"
+                          value="<%= assignedRoute ? assignedRoute.startLatitude : '' %>">
+                        <input type="hidden" id="startLongitude" name="startLongitude"
+                          value="<%= assignedRoute ? assignedRoute.startLongitude : '' %>">
+                        <input type="hidden" id="endLatitude" name="endLatitude"
+                          value="<%= assignedRoute ? assignedRoute.endLatitude : '' %>">
+                        <input type="hidden" id="endLongitude" name="endLongitude"
+                          value="<%= assignedRoute ? assignedRoute.endLongitude : '' %>">
 
-      <!-- Leaflet Interactive Map -->
-      <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col space-y-3">
-        <div class="flex items-center justify-between px-2">
-          <h3 class="text-sm font-bold text-white flex items-center gap-2">
-            <span class="material-symbols-outlined text-indigo-400">map</span>
-            <span>Road Route Network Map</span>
-          </h3>
-          <span class="text-xs text-indigo-400 font-semibold" id="active-mode-badge">Click map to adjust destination</span>
-        </div>
+                        <!-- Search Location Field -->
+                        <div class="relative">
+                          <label for="locationSearchInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2 flex items-center justify-between">
+                            <span>Search Location / Landmark</span>
+                            <span class="text-[10px] text-rose-400 font-bold uppercase" id="search-target-label">Target: Destination</span>
+                          </label>
+                          <div class="relative">
+                            <input type="text" id="locationSearchInput" placeholder="Place name, landmark, area, city..." class="w-full bg-slate-950 border border-slate-800 text-white text-sm rounded-xl pl-9 pr-20 py-3 focus:outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter'){ event.preventDefault(); handleSearchLocation(); }">
+                            <span class="material-symbols-outlined absolute left-3 top-3 text-slate-500 text-base">search</span>
+                            <button type="button" onclick="handleSearchLocation()" class="absolute right-2 top-2 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg transition">Search</button>
+                          </div>
+                          <div id="searchResultsDropdown" class="hidden absolute z-50 left-0 right-0 mt-1 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl max-h-60 overflow-y-auto divide-y divide-slate-800 text-xs"></div>
+                        </div>
 
-        <div id="route-map" class="w-full h-[480px] rounded-xl border border-slate-800 overflow-hidden z-10 cursor-pointer"></div>
-      </div>
+                        <!-- Live Point & Road Route Info Cards -->
+                        <div class="space-y-3">
+                          <div
+                            class="p-3.5 bg-slate-950/80 rounded-xl border border-slate-800 flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                              <span class="w-3 h-3 rounded-full bg-emerald-500 ring-4 ring-emerald-500/20"></span>
+                              <div>
+                                <p class="text-[10px] uppercase font-bold text-slate-400">Start Location (Current GPS /
+                                  Custom)</p>
+                                <p class="text-xs font-mono font-semibold text-white mt-0.5" id="display-start-coords">
+                                  <%= assignedRoute ? assignedRoute.startLatitude.toFixed(4) + ', ' +
+                                    assignedRoute.startLongitude.toFixed(4) : 'Acquiring Current GPS...' %>
+                                </p>
+                              </div>
+                            </div>
+                            <button type="button" onclick="setSelectMode('start')"
+                              class="px-2.5 py-1 text-[10px] font-bold uppercase rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20">Set</button>
+                          </div>
 
+                          <div
+                            class="p-3.5 bg-slate-950/80 rounded-xl border border-slate-800 flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                              <span class="w-3 h-3 rounded-full bg-rose-500 ring-4 ring-rose-500/20"></span>
+                              <div>
+                                <p class="text-[10px] uppercase font-bold text-slate-400">End Destination</p>
+                                <p class="text-xs font-mono font-semibold text-white mt-0.5" id="display-end-coords">
+                                  <%= assignedRoute ? assignedRoute.endLatitude.toFixed(4) + ', ' +
+                                    assignedRoute.endLongitude.toFixed(4) : 'Click map to set' %>
+                                </p>
+                              </div>
+                            </div>
+                            <button type="button" onclick="setSelectMode('end')"
+                              class="px-2.5 py-1 text-[10px] font-bold uppercase rounded bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500/20">Set</button>
+                          </div>
+
+                          <!-- Route Stats Box -->
+                          <div
+                            class="p-3 bg-slate-950/60 rounded-xl border border-slate-800 flex items-center justify-between text-xs">
+                            <div class="flex items-center gap-2 text-indigo-400">
+                              <span class="material-symbols-outlined text-base">directions_car</span>
+                              <span class="font-semibold text-slate-300">Shortest Road Route:</span>
+                            </div>
+                            <span id="route-distance-text" class="font-bold text-white">Calculating...</span>
+                          </div>
+                        </div>
+
+                        <!-- Instructions Card -->
+                        <div
+                          class="p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-xs text-indigo-300 space-y-1">
+                          <p class="font-bold flex items-center gap-1">
+                            <span class="material-symbols-outlined text-sm">my_location</span> Automatic GPS Detection:
+                          </p>
+                          <p class="text-[11px] text-slate-300">Uses your real current GPS position for Start location!
+                            Click on the map to set destination.</p>
+                        </div>
+
+                        <button type="submit"
+                          class="w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs rounded-xl transition shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2">
+                          <span class="material-symbols-outlined text-lg">save</span>
+                          <span>Save Assigned Route</span>
+                        </button>
+                      </form>
+                    </div>
+
+                    <!-- Leaflet Interactive Map -->
+                    <div
+                      class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col space-y-3">
+                      <div class="flex items-center justify-between px-2">
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                          <span class="material-symbols-outlined text-indigo-400">map</span>
+                          <span>Road Route Network Map</span>
+                        </h3>
+                        <span class="text-xs text-indigo-400 font-semibold" id="active-mode-badge">Click map to adjust
+                          destination</span>
+                      </div>
+
+                      <div id="route-map"
+                        class="w-full h-[480px] rounded-xl border border-slate-800 overflow-hidden z-10 cursor-pointer">
+                      </div>
+                    </div>
+
+                  </div>
+
+        </main>
     </div>
 
-  </main>
-</div>
+    <script>
+      let activeMode = 'end'; // Default to end mode so Guardian can click destination easily!
+      let map, startMarker, endMarker, polyline;
 
-<script>
-  let activeMode = 'end'; // Default to end mode so Guardian can click destination easily!
-  let map, startMarker, endMarker, polyline;
-
-  function setSelectMode(mode) {
-    activeMode = mode;
-    const badge = document.getElementById('active-mode-badge');
-    if (mode === 'start') {
-      badge.innerText = "Mode: Click map to set START location 🟢";
-      badge.className = "text-xs font-semibold text-emerald-400";
-    } else {
-      badge.innerText = "Mode: Click map to set END destination 🔴";
-      badge.className = "text-xs font-semibold text-rose-400";
-    }
-  }
-
-  // Fetch shortest driving route from OSRM Routing API
-  async function fetchShortestRoadRoute(sLat, sLng, eLat, eLng) {
-    const distanceEl = document.getElementById('route-distance-text');
-    distanceEl.innerText = "Calculating road path...";
-
-    try {
-      const url = `https://router.project-osrm.org/route/v1/driving/${sLng},${sLat};${eLng},${eLat}?overview=full&geometries=geojson`;
-      const response = await fetch(url);
-      const data = await response.json();
-
-      if (data.routes && data.routes.length > 0) {
-        const routeData = data.routes[0];
-        const distanceKm = (routeData.distance / 1000).toFixed(2);
-        const durationMin = Math.round(routeData.duration / 60);
-
-        distanceEl.innerText = `${distanceKm} km (${durationMin} mins)`;
-
-        return routeData.geometry.coordinates.map(coord => [coord[1], coord[0]]);
+      function setSelectMode(mode) {
+        activeMode = mode;
+        const badge = document.getElementById('active-mode-badge');
+        const targetLabel = document.getElementById('search-target-label');
+        if (mode === 'start') {
+          badge.innerText = "Mode: Click map to set START location 🟢";
+          badge.className = "text-xs font-semibold text-emerald-400";
+          if (targetLabel) {
+            targetLabel.innerText = "Target: Start Location";
+            targetLabel.className = "text-[10px] text-emerald-400 font-bold uppercase";
+          }
+        } else {
+          badge.innerText = "Mode: Click map to set END destination 🔴";
+          badge.className = "text-xs font-semibold text-rose-400";
+          if (targetLabel) {
+            targetLabel.innerText = "Target: Destination";
+            targetLabel.className = "text-[10px] text-rose-400 font-bold uppercase";
+          }
+        }
       }
-    } catch (error) {
-      console.error("OSRM Routing Error:", error);
-    }
 
-    distanceEl.innerText = "Direct line";
-    return [[sLat, sLng], [eLat, eLng]];
-  }
+      async function handleSearchLocation() {
+        const query = document.getElementById('locationSearchInput').value.trim();
+        const dropdown = document.getElementById('searchResultsDropdown');
+        if (!query) return;
 
-  async function updatePointsAndRoute(sLat, sLng, eLat, eLng) {
-    document.getElementById('startLatitude').value = sLat;
-    document.getElementById('startLongitude').value = sLng;
-    document.getElementById('endLatitude').value = eLat;
-    document.getElementById('endLongitude').value = eLng;
+        dropdown.innerHTML = `<div class="p-3 text-slate-400 text-center">Searching locations...</div>`;
+        dropdown.classList.remove('hidden');
 
-    document.getElementById('display-start-coords').innerText = `${sLat.toFixed(4)}, ${sLng.toFixed(4)}`;
-    document.getElementById('display-end-coords').innerText = `${eLat.toFixed(4)}, ${eLng.toFixed(4)}`;
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`);
+          const results = await res.json();
 
-    startMarker.setLatLng([sLat, sLng]);
-    endMarker.setLatLng([eLat, eLng]);
+          if (!results || results.length === 0) {
+            dropdown.innerHTML = `<div class="p-3 text-rose-400 text-center">No location results found.</div>`;
+            return;
+          }
 
-    const roadWaypoints = await fetchShortestRoadRoute(sLat, sLng, eLat, eLng);
-    polyline.setLatLngs(roadWaypoints);
-  }
+          dropdown.innerHTML = results.slice(0, 5).map(item => `
+            <button type="button" onclick="selectSearchResult(${parseFloat(item.lat)}, ${parseFloat(item.lon)}, '${item.display_name.replace(/'/g, "\\'")}')" class="w-full text-left p-3 hover:bg-slate-800 transition block text-slate-200">
+              <div class="font-semibold text-white truncate">${item.display_name.split(',')[0]}</div>
+              <div class="text-[11px] text-slate-400 truncate">${item.display_name}</div>
+            </button>
+          `).join('');
+        } catch (err) {
+          console.error(err);
+          dropdown.innerHTML = `<div class="p-3 text-rose-400 text-center">Search failed. Please try again.</div>`;
+        }
+      }
 
-  document.addEventListener('DOMContentLoaded', async () => {
-    const startLatInput = document.getElementById('startLatitude');
-    const startLngInput = document.getElementById('startLongitude');
-    const endLatInput = document.getElementById('endLatitude');
-    const endLngInput = document.getElementById('endLongitude');
+      async function selectSearchResult(lat, lon, displayName) {
+        document.getElementById('searchResultsDropdown').classList.add('hidden');
+        document.getElementById('locationSearchInput').value = displayName.split(',')[0];
+        
+        const sLatInput = document.getElementById('startLatitude');
+        const sLngInput = document.getElementById('startLongitude');
+        const eLatInput = document.getElementById('endLatitude');
+        const eLngInput = document.getElementById('endLongitude');
 
-    let startLat = parseFloat(startLatInput.value);
-    let startLng = parseFloat(startLngInput.value);
-    let endLat = parseFloat(endLatInput.value);
-    let endLng = parseFloat(endLngInput.value);
+        if (activeMode === 'start') {
+          await updatePointsAndRoute(lat, lon, parseFloat(eLatInput.value || lat + 0.05), parseFloat(eLngInput.value || lon + 0.05));
+        } else {
+          await updatePointsAndRoute(parseFloat(sLatInput.value || lat - 0.05), parseFloat(sLngInput.value || lon - 0.05), lat, lon);
+        }
+        if (map) {
+          map.setView([lat, lon], 14);
+        }
+      }
 
-    // Initialize Map
-    map = L.map('route-map').setView([28.6139, 77.2090], 12);
+      // Fetch shortest driving route from OSRM Routing API
+      async function fetchShortestRoadRoute(sLat, sLng, eLat, eLng) {
+        const distanceEl = document.getElementById('route-distance-text');
+        distanceEl.innerText = "Calculating road path...";
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '© OpenStreetMap'
-    }).addTo(map);
+        try {
+          const url = `https://router.project-osrm.org/route/v1/driving/${sLng},${sLat};${eLng},${eLat}?overview=full&geometries=geojson`;
+          const response = await fetch(url);
+          const data = await response.json();
 
-    // Default markers
-    startMarker = L.marker([startLat || 28.6139, startLng || 77.2090], { draggable: true }).addTo(map).bindPopup("<b>Start Location (GPS / Custom)</b>");
-    endMarker = L.marker([endLat || 28.7041, endLng || 77.1025], { draggable: true }).addTo(map).bindPopup("<b>End Destination</b>");
-    polyline = L.polyline([], { color: '#6366f1', weight: 5, opacity: 0.9 }).addTo(map);
+          if (data.routes && data.routes.length > 0) {
+            const routeData = data.routes[0];
+            const distanceKm = (routeData.distance / 1000).toFixed(2);
+            const durationMin = Math.round(routeData.duration / 60);
 
-    // If no route assigned yet, use Guardian's real current GPS location!
-    if (!startLat || !startLng) {
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(async (pos) => {
-          startLat = pos.coords.latitude;
-          startLng = pos.coords.longitude;
-          endLat = startLat + 0.05; // Default destination slightly north
-          endLng = startLng + 0.05;
+            distanceEl.innerText = `${distanceKm} km (${durationMin} mins)`;
 
-          map.setView([startLat, startLng], 13);
+            return routeData.geometry.coordinates.map(coord => [coord[1], coord[0]]);
+          }
+        } catch (error) {
+          console.error("OSRM Routing Error:", error);
+        }
+
+        distanceEl.innerText = "Direct line";
+        return [[sLat, sLng], [eLat, eLng]];
+      }
+
+      async function updatePointsAndRoute(sLat, sLng, eLat, eLng) {
+        document.getElementById('startLatitude').value = sLat;
+        document.getElementById('startLongitude').value = sLng;
+        document.getElementById('endLatitude').value = eLat;
+        document.getElementById('endLongitude').value = eLng;
+
+        document.getElementById('display-start-coords').innerText = `${sLat.toFixed(4)}, ${sLng.toFixed(4)}`;
+        document.getElementById('display-end-coords').innerText = `${eLat.toFixed(4)}, ${eLng.toFixed(4)}`;
+
+        startMarker.setLatLng([sLat, sLng]);
+        endMarker.setLatLng([eLat, eLng]);
+
+        const roadWaypoints = await fetchShortestRoadRoute(sLat, sLng, eLat, eLng);
+        polyline.setLatLngs(roadWaypoints);
+      }
+
+      document.addEventListener('DOMContentLoaded', async () => {
+        const startLatInput = document.getElementById('startLatitude');
+        const startLngInput = document.getElementById('startLongitude');
+        const endLatInput = document.getElementById('endLatitude');
+        const endLngInput = document.getElementById('endLongitude');
+
+        let startLat = parseFloat(startLatInput.value);
+        let startLng = parseFloat(startLngInput.value);
+        let endLat = parseFloat(endLatInput.value);
+        let endLng = parseFloat(endLngInput.value);
+
+        // Initialize Map
+        map = L.map('route-map').setView([28.6139, 77.2090], 12);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        // Default markers
+        startMarker = L.marker([startLat || 28.6139, startLng || 77.2090], { draggable: true }).addTo(map).bindPopup("<b>Start Location (GPS / Custom)</b>");
+        endMarker = L.marker([endLat || 28.7041, endLng || 77.1025], { draggable: true }).addTo(map).bindPopup("<b>End Destination</b>");
+        polyline = L.polyline([], { color: '#6366f1', weight: 5, opacity: 0.9 }).addTo(map);
+
+        // If no route assigned yet, use Guardian's real current GPS location!
+        if (!startLat || !startLng) {
+          if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(async (pos) => {
+              startLat = pos.coords.latitude;
+              startLng = pos.coords.longitude;
+              endLat = startLat + 0.05; // Default destination slightly north
+              endLng = startLng + 0.05;
+
+              map.setView([startLat, startLng], 13);
+              await updatePointsAndRoute(startLat, startLng, endLat, endLng);
+            }, async () => {
+              // Fallback if GPS denied
+              startLat = 28.6139; startLng = 77.2090; endLat = 28.7041; endLng = 77.1025;
+              await updatePointsAndRoute(startLat, startLng, endLat, endLng);
+            });
+          } else {
+            startLat = 28.6139; startLng = 77.2090; endLat = 28.7041; endLng = 77.1025;
+            await updatePointsAndRoute(startLat, startLng, endLat, endLng);
+          }
+        } else {
           await updatePointsAndRoute(startLat, startLng, endLat, endLng);
-        }, async () => {
-          // Fallback if GPS denied
-          startLat = 28.6139; startLng = 77.2090; endLat = 28.7041; endLng = 77.1025;
-          await updatePointsAndRoute(startLat, startLng, endLat, endLng);
+        }
+
+        // Drag marker handlers
+        startMarker.on('dragend', async (e) => {
+          const pos = e.target.getLatLng();
+          await updatePointsAndRoute(pos.lat, pos.lng, parseFloat(endLatInput.value), parseFloat(endLngInput.value));
         });
-      } else {
-        startLat = 28.6139; startLng = 77.2090; endLat = 28.7041; endLng = 77.1025;
-        await updatePointsAndRoute(startLat, startLng, endLat, endLng);
-      }
-    } else {
-      await updatePointsAndRoute(startLat, startLng, endLat, endLng);
-    }
 
-    // Drag marker handlers
-    startMarker.on('dragend', async (e) => {
-      const pos = e.target.getLatLng();
-      await updatePointsAndRoute(pos.lat, pos.lng, parseFloat(endLatInput.value), parseFloat(endLngInput.value));
-    });
+        endMarker.on('dragend', async (e) => {
+          const pos = e.target.getLatLng();
+          await updatePointsAndRoute(parseFloat(startLatInput.value), parseFloat(startLngInput.value), pos.lat, pos.lng);
+        });
 
-    endMarker.on('dragend', async (e) => {
-      const pos = e.target.getLatLng();
-      await updatePointsAndRoute(parseFloat(startLatInput.value), parseFloat(startLngInput.value), pos.lat, pos.lng);
-    });
+        // Map Click Handler (Google Maps Style)
+        map.on('click', async (e) => {
+          const lat = e.latlng.lat;
+          const lng = e.latlng.lng;
 
-    // Map Click Handler (Google Maps Style)
-    map.on('click', async (e) => {
-      const lat = e.latlng.lat;
-      const lng = e.latlng.lng;
+          if (activeMode === 'start') {
+            await updatePointsAndRoute(lat, lng, parseFloat(endLatInput.value), parseFloat(endLngInput.value));
+            setSelectMode('end');
+          } else {
+            await updatePointsAndRoute(parseFloat(startLatInput.value), parseFloat(startLngInput.value), lat, lng);
+            setSelectMode('start');
+          }
+        });
 
-      if (activeMode === 'start') {
-        await updatePointsAndRoute(lat, lng, parseFloat(endLatInput.value), parseFloat(endLngInput.value));
-        setSelectMode('end');
-      } else {
-        await updatePointsAndRoute(parseFloat(startLatInput.value), parseFloat(startLngInput.value), lat, lng);
-        setSelectMode('start');
-      }
-    });
-  });
-</script>
+        setTimeout(() => {
+          map.invalidateSize();
+        }, 200);
+
+        document.addEventListener('click', (e) => {
+          const searchInput = document.getElementById('locationSearchInput');
+          const dropdown = document.getElementById('searchResultsDropdown');
+          if (searchInput && dropdown && !searchInput.contains(e.target) && !dropdown.contains(e.target)) {
+            dropdown.classList.add('hidden');
+          }
+        });
+      });
+    </script>

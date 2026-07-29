@@ -12,6 +12,7 @@ const assignRoute = async ({ memberId, startLatitude, startLongitude, endLatitud
     route.endLatitude = endLatitude;
     route.endLongitude = endLongitude;
     route.status = 'assigned';
+    route.wrongRoutePoints = [];
     await route.save();
   } else {
     route = await Route.create({
@@ -20,7 +21,8 @@ const assignRoute = async ({ memberId, startLatitude, startLongitude, endLatitud
       startLongitude,
       endLatitude,
       endLongitude,
-      status: 'assigned'
+      status: 'assigned',
+      wrongRoutePoints: []
     });
   }
 
@@ -57,6 +59,14 @@ const updateLiveLocation = async (memberId, latitude, longitude) => {
 
     if (alertStatus.outOfRoute) {
       route.status = 'off_route';
+      if (!route.wrongRoutePoints) {
+        route.wrongRoutePoints = [];
+      }
+      route.wrongRoutePoints.push({
+        latitude,
+        longitude,
+        timestamp: new Date()
+      });
     } else {
       route.status = 'active';
     }

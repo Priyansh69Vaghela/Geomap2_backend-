@@ -15,5 +15,6 @@ router.get('/share-location', protect, memberOnly, routeController.renderShareLo
 // JSON API Endpoints
 router.post('/api/location/update', protect, routeController.apiUpdateLocation);
 router.get('/api/location/group-locations', protect, adminOnly, routeController.apiGetGroupLocations);
+router.get('/api/location/wrong-route-history/:memberId', protect, routeController.apiGetWrongRouteHistory);
 
 module.exports = router;

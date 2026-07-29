@@ -8,7 +8,7 @@ const renderRoutesPage = async (req, res) => {
   try {
     const group = await Group.findOne({ adminId: req.user._id }).populate('members', 'name email');
     const members = group ? group.members : [];
-    
+
     const selectedMemberId = req.query.memberId || (members.length > 0 ? members[0]._id : null);
     let assignedRoute = null;
 
@@ -150,12 +150,25 @@ const apiGetGroupLocations = async (req, res) => {
 
     const memberIds = group.members;
     const locations = await LiveLocation.find({ memberId: { $in: memberIds } }).populate('memberId', 'name email');
-    const routes = await Route.find({ memberId: { $in: memberIds } });
+    const routes = await Route.find({ memberId: { $in: memberIds } }).populate('memberId', 'name email');
 
     return res.json({
       success: true,
       locations,
       routes
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+// GET /api/location/wrong-route-history/:memberId - JSON API endpoint for member wrong route history
+const apiGetWrongRouteHistory = async (req, res) => {
+  try {
+    const { memberId } = req.params;
+    const route = await Route.findOne({ memberId });
+    return res.json({
+      success: true,
+      wrongRoutePoints: route ? route.wrongRoutePoints || [] : []
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -169,5 +182,6 @@ module.exports = {
   renderShareLocationPage,
   renderLiveTrackingPage,
   apiUpdateLocation,
-  apiGetGroupLocations
+  apiGetGroupLocations,
+  apiGetWrongRouteHistory
 };
