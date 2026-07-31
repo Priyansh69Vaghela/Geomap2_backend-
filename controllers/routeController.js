@@ -175,6 +175,47 @@ const apiGetWrongRouteHistory = async (req, res) => {
   }
 };
 
+// GET /route-history - Render Route Assignment History Page
+const renderRouteHistoryPage = async (req, res) => {
+  try {
+    const RouteHistory = require('../models/routeHistoryModel');
+    const group = await Group.findOne({ adminId: req.user._id });
+    let historyList = [];
+
+    if (group && group.members && group.members.length > 0) {
+      historyList = await RouteHistory.find({ memberId: { $in: group.members } }).sort({ assignedAt: -1 });
+    }
+
+    res.render('route-history', {
+      title: 'Route Assignment History - Guardian System',
+      historyList
+    });
+  } catch (error) {
+    res.status(500).render('error', { title: 'Route History Error', message: error.message });
+  }
+};
+
+// GET /route-history/:historyId - Render Isolated Route History Viewer Page
+const renderRouteHistoryViewerPage = async (req, res) => {
+  try {
+    const RouteHistory = require('../models/routeHistoryModel');
+    const historyRecord = await RouteHistory.findById(req.params.historyId);
+    if (!historyRecord) {
+      return res.status(404).render('error', { title: 'Not Found', message: 'Route history record not found.' });
+    }
+
+    const route = await Route.findOne({ memberId: historyRecord.memberId });
+
+    res.render('route-history-viewer', {
+      title: 'Historical Route Viewer - Guardian System',
+      historyRecord,
+      wrongRoutePoints: route ? route.wrongRoutePoints || [] : []
+    });
+  } catch (error) {
+    res.status(500).render('error', { title: 'Viewer Error', message: error.message });
+  }
+};
+
 module.exports = {
   renderRoutesPage,
   handleAssignRoute,
@@ -183,5 +224,8 @@ module.exports = {
   renderLiveTrackingPage,
   apiUpdateLocation,
   apiGetGroupLocations,
-  apiGetWrongRouteHistory
+  apiGetWrongRouteHistory,
+  renderRouteHistoryPage,
+  renderRouteHistoryViewerPage
 };
+

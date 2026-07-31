@@ -1,0 +1,145 @@
+<%- include('partials/navbar') %>
+<%- include('partials/drawer') %>
+
+<div class="flex min-h-[calc(100vh-4rem)] bg-slate-950 text-slate-100">
+  <%- include('partials/sidebar') %>
+
+  <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 overflow-y-auto max-w-6xl">
+
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
+          <span class="material-symbols-outlined text-indigo-400">explore</span>
+          <span>Historical Assigned Route Viewer</span>
+        </h1>
+        <p class="text-sm text-slate-400 mt-1">
+          Viewing isolated assigned route & wrong-route travel history for <b><%= historyRecord.memberName %></b> (<%= historyRecord.memberEmail %>)
+        </p>
+      </div>
+
+      <a href="/route-history" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs rounded-xl transition inline-flex items-center gap-1 shrink-0">
+        <span class="material-symbols-outlined text-base">arrow_back</span>
+        <span>Back to History List</span>
+      </a>
+    </div>
+
+    <!-- History Record Info Banner -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs">
+      <div>
+        <span class="text-slate-500 uppercase font-bold text-[10px] block">Member</span>
+        <span class="font-bold text-white text-sm"><%= historyRecord.memberName %></span>
+      </div>
+      <div>
+        <span class="text-slate-500 uppercase font-bold text-[10px] block">Assigned Date & Time</span>
+        <span class="font-medium text-slate-300"><%= new Date(historyRecord.assignedAt).toLocaleDateString() %> <%= new Date(historyRecord.assignedAt).toLocaleTimeString() %></span>
+      </div>
+      <div>
+        <span class="text-slate-500 uppercase font-bold text-[10px] block">Start Coordinates</span>
+        <span class="font-mono text-emerald-400"><%= historyRecord.startLatitude.toFixed(4) %>, <%= historyRecord.startLongitude.toFixed(4) %></span>
+      </div>
+      <div>
+        <span class="text-slate-500 uppercase font-bold text-[10px] block">Destination Coordinates</span>
+        <span class="font-mono text-rose-400"><%= historyRecord.endLatitude.toFixed(4) %>, <%= historyRecord.endLongitude.toFixed(4) %></span>
+      </div>
+    </div>
+
+    <!-- Leaflet History Map -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl space-y-3">
+      <h3 class="text-sm font-bold text-white flex items-center gap-2">
+        <span class="material-symbols-outlined text-indigo-400">map</span>
+        <span>Isolated Route & Travel History Map</span>
+      </h3>
+      <div id="history-map" class="w-full h-[520px] rounded-xl border border-slate-800 overflow-hidden z-10"></div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  let map;
+  const historyData = <%- JSON.stringify(historyRecord) %>;
+  const wrongRoutePoints = <%- JSON.stringify(wrongRoutePoints) %>;
+
+  async function fetchOSRMRoutePoints(sLat, sLng, eLat, eLng) {
+    try {
+      const url = `https://router.project-osrm.org/route/v1/driving/${sLng},${sLat};${eLng},${eLat}?overview=full&geometries=geojson`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.routes && data.routes.length > 0) {
+        return data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+      }
+    } catch (e) {
+      console.error("OSRM Error:", e);
+    }
+    return [[sLat, sLng], [eLat, eLng]];
+  }
+
+  async function fetchOSRMRouteForWaypoints(points) {
+    if (!points || points.length < 2) return points.map(p => [p.latitude, p.longitude]);
+    try {
+      const waypoints = points.map(p => `${p.longitude},${p.latitude}`).join(';');
+      const url = `https://router.project-osrm.org/route/v1/driving/${waypoints}?overview=full&geometries=geojson`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.routes && data.routes.length > 0) {
+        return data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    return points.map(p => [p.latitude, p.longitude]);
+  }
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    map = L.map('history-map').setView([historyData.startLatitude, historyData.startLongitude], 12);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    // Render Start and End Markers for this isolated route history
+    L.marker([historyData.startLatitude, historyData.startLongitude])
+      .addTo(map)
+      .bindPopup(`<b>${historyData.memberName}</b><br/>Start Location`);
+
+    L.marker([historyData.endLatitude, historyData.endLongitude])
+      .addTo(map)
+      .bindPopup(`<b>${historyData.memberName}</b><br/>Destination`);
+
+    // Fetch and render assigned road polyline
+    const roadPoints = await fetchOSRMRoutePoints(
+      historyData.startLatitude,
+      historyData.startLongitude,
+      historyData.endLatitude,
+      historyData.endLongitude
+    );
+    L.polyline(roadPoints, { color: '#6366f1', weight: 5, opacity: 0.9 }).addTo(map);
+
+    // Render Wrong Route / Travel History for this member if present
+    if (wrongRoutePoints && wrongRoutePoints.length > 0) {
+      const wrongRoadCoords = await fetchOSRMRouteForWaypoints(wrongRoutePoints);
+      L.polyline(wrongRoadCoords, { color: '#ef4444', weight: 5, opacity: 0.95 }).addTo(map);
+
+      wrongRoutePoints.forEach((pt, idx) => {
+        const ptDate = new Date(pt.timestamp);
+        L.circleMarker([pt.latitude, pt.longitude], {
+          radius: 6,
+          color: '#ef4444',
+          fillColor: '#f87171',
+          fillOpacity: 0.9
+        }).addTo(map).bindPopup(`
+          <div style="font-family: sans-serif; font-size: 12px;">
+            <b style="color: #ef4444;">Off-Route Point #${idx + 1}</b><br/>
+            <b>Time:</b> ${ptDate.toLocaleTimeString()}<br/>
+            <b>Coordinates:</b> ${pt.latitude}, ${pt.longitude}
+          </div>
+        `);
+      });
+    }
+
+    setTimeout(() => {
+      map.invalidateSize();
+    }, 200);
+  });
+</script>

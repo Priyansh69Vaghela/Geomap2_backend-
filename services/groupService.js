@@ -57,7 +57,35 @@ const addMemberToGroup = async (adminId, { name, email, password }) => {
   return member;
 };
 
+// Delete member and perform complete data cleanup
+const deleteMember = async (adminId, memberId) => {
+  const Group = require('../models/groupModel');
+  const User = require('../models/userModel');
+  const Route = require('../models/routeModel');
+  const LiveLocation = require('../models/liveLocationModel');
+  const RouteHistory = require('../models/routeHistoryModel');
+
+  const group = await Group.findOne({ adminId });
+  if (!group) {
+    throw new Error('Family group not found.');
+  }
+
+  // Remove member from group's member list
+  group.members = group.members.filter(mId => mId.toString() !== memberId.toString());
+  await group.save();
+
+  // Perform clean up across all related collections
+  await User.findByIdAndDelete(memberId);
+  await Route.deleteMany({ memberId });
+  await LiveLocation.deleteMany({ memberId });
+  await RouteHistory.deleteMany({ memberId });
+
+  return true;
+};
+
 module.exports = {
   createFamilyGroup,
-  addMemberToGroup
+  addMemberToGroup,
+  deleteMember
 };
+

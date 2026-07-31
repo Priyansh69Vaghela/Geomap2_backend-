@@ -101,9 +101,38 @@ const handleAddMember = async (req, res) => {
   }
 };
 
+// POST /members/delete/:memberId - Delete Member and clean up data
+const handleDeleteMember = async (req, res) => {
+  try {
+    const { memberId } = req.params;
+    await groupService.deleteMember(req.user._id, memberId);
+
+    const group = await Group.findOne({ adminId: req.user._id }).populate('members');
+
+    res.render('members', {
+      title: 'Manage Members - Guardian System',
+      group,
+      members: group ? group.members : [],
+      error: null,
+      success: 'Member and all associated data permanently deleted!'
+    });
+  } catch (error) {
+    const group = await Group.findOne({ adminId: req.user._id }).populate('members');
+    res.render('members', {
+      title: 'Manage Members - Guardian System',
+      group,
+      members: group ? group.members : [],
+      error: error.message,
+      success: null
+    });
+  }
+};
+
 module.exports = {
   renderGroupPage,
   handleCreateGroup,
   renderMembersPage,
-  handleAddMember
+  handleAddMember,
+  handleDeleteMember
 };
+

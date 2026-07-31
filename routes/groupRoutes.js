@@ -10,5 +10,7 @@ router.post('/group/create', protect, adminOnly, groupController.handleCreateGro
 // Member management routes (Admin only)
 router.get('/members', protect, adminOnly, groupController.renderMembersPage);
 router.post('/members/add', protect, adminOnly, groupController.handleAddMember);
+router.post('/members/delete/:memberId', protect, adminOnly, groupController.handleDeleteMember);
 
 module.exports = router;
+

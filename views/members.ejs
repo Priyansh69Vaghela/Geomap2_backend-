@@ -123,9 +123,16 @@
                         <%= m.role %>
                       </span>
                     </td>
-                    <td class="py-3 px-4 text-right">
+                    <td class="py-3 px-4 text-right flex items-center justify-end gap-3">
                       <a href="/routes?memberId=<%= m._id %>" class="text-xs text-indigo-400 hover:text-indigo-300 font-medium">Assign Route</a>
+                      <form action="/members/delete/<%= m._id %>" method="POST" onsubmit="return confirm('Are you sure you want to permanently delete member <%= m.name %> and all related data?');" class="inline">
+                        <button type="submit" class="text-xs text-rose-400 hover:text-rose-300 font-medium flex items-center gap-0.5">
+                          <span class="material-symbols-outlined text-sm">delete</span>
+                          <span>Delete</span>
+                        </button>
+                      </form>
                     </td>
+
                   </tr>
                 <% }); %>
               </tbody>

@@ -26,8 +26,27 @@ const assignRoute = async ({ memberId, startLatitude, startLongitude, endLatitud
     });
   }
 
+  const User = require('../models/userModel');
+  const RouteHistory = require('../models/routeHistoryModel');
+
+  const member = await User.findById(memberId);
+  if (member) {
+    await RouteHistory.create({
+      memberId,
+      memberName: member.name,
+      memberEmail: member.email,
+      startLatitude,
+      startLongitude,
+      endLatitude,
+      endLongitude,
+      status: 'assigned'
+    });
+  }
+
   return route;
 };
+
+
 
 // Get route for a member
 const getMemberRoute = async (memberId) => {

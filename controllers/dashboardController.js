@@ -18,7 +18,7 @@ const renderDashboard = async (req, res) => {
       if (group) {
         members = group.members || [];
         const memberIds = members.map(m => m._id);
-        
+
         // Count active routes & alerts
         activeRoutes = await Route.countDocuments({ memberId: { $in: memberIds }, status: { $in: ['assigned', 'active'] } });
         activeAlerts = await Route.countDocuments({ memberId: { $in: memberIds }, status: 'off_route' });

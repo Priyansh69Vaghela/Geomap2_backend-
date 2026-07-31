@@ -1,215 +1,272 @@
 <%- include('partials/navbar') %>
-<%- include('partials/drawer') %>
+  <%- include('partials/drawer') %>
 
-<div class="flex min-h-[calc(100vh-4rem)] bg-slate-950 text-slate-100">
-  <%- include('partials/sidebar') %>
+    <div class="flex min-h-[calc(100vh-4rem)] bg-slate-950 text-slate-100">
+      <%- include('partials/sidebar') %>
 
-  <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 overflow-y-auto">
-    
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-          <span class="material-symbols-outlined text-indigo-400">map</span>
-          <span>Family Member Live Tracking</span>
-        </h1>
-        <p class="text-sm text-slate-400 mt-1">Real-time GPS tracking map displaying live positions and shortest road route paths</p>
-      </div>
+        <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 overflow-y-auto">
 
-      <div class="flex items-center gap-2 text-xs text-slate-400 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-        <span>Polling live updates every 5s</span>
-      </div>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
+                <span class="material-symbols-outlined text-indigo-400">map</span>
+                <span>Family Member Live Tracking</span>
+              </h1>
+              <p class="text-sm text-slate-400 mt-1">Real-time GPS tracking map displaying live positions and shortest
+                road route paths</p>
+            </div>
+
+            <div
+              class="flex items-center gap-2 text-xs text-slate-400 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+              <span>Polling live updates every 5s</span>
+            </div>
+          </div>
+
+          <!-- Dynamic Out-Of-Route Alert Box -->
+          <div id="admin-alert-banner"
+            class="hidden p-4 bg-rose-500/20 border border-rose-500/40 rounded-2xl text-rose-300 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-2xl text-rose-400 animate-bounce">warning</span>
+              <div>
+                <p class="font-bold text-rose-200">OUT OF ROUTE ALERT DETECTED!</p>
+                <p class="text-xs text-rose-300" id="alert-member-names">One or more family members have left their
+                  assigned safe route path.</p>
+              </div>
+            </div>
+            <button onclick="toggleWrongRouteHistory()"
+              class="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs rounded-xl shadow-lg transition flex items-center gap-1.5 shrink-0">
+              <span class="material-symbols-outlined text-base">route</span>
+              <span id="toggle-history-text">View Wrong Route History</span>
+            </button>
+          </div>
+
+          <!-- Live Map Card -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1">
+              <div class="flex items-center gap-3">
+                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                  <span class="material-symbols-outlined text-indigo-400">map</span>
+                  <span>Live Tracking & Route Monitoring</span>
+                </h3>
+                
+                <!-- Feature 3: Member Filter Dropdown -->
+                <div class="flex items-center gap-2">
+                  <label for="member-filter-select" class="text-xs text-slate-400 font-semibold hidden sm:inline">Filter Member:</label>
+                  <select id="member-filter-select" onchange="onMemberFilterChange(this.value)" class="bg-slate-950 border border-slate-800 text-xs text-white rounded-lg px-3 py-1.5 focus:outline-none focus:border-indigo-500 font-medium">
+                    <option value="all">All Members (Show All Locations)</option>
+                    <% members.forEach(m => { %>
+                      <option value="<%= m._id %>"><%= m.name %> (<%= m.email %>)</option>
+                    <% }); %>
+                  </select>
+                </div>
+              </div>
+
+              <button onclick="toggleWrongRouteHistory()"
+                class="text-xs text-rose-400 hover:text-rose-300 font-semibold flex items-center gap-1 shrink-0">
+                <span class="material-symbols-outlined text-sm">history</span>
+                <span>Wrong Route History</span>
+              </button>
+            </div>
+            <div id="live-tracking-map"
+              class="w-full h-[550px] rounded-xl border border-slate-800 overflow-hidden z-10"></div>
+          </div>
+
+
+        </main>
     </div>
 
-    <!-- Dynamic Out-Of-Route Alert Box -->
-    <div id="admin-alert-banner" class="hidden p-4 bg-rose-500/20 border border-rose-500/40 rounded-2xl text-rose-300 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <span class="material-symbols-outlined text-2xl text-rose-400 animate-bounce">warning</span>
-        <div>
-          <p class="font-bold text-rose-200">OUT OF ROUTE ALERT DETECTED!</p>
-          <p class="text-xs text-rose-300" id="alert-member-names">One or more family members have left their assigned safe route path.</p>
-        </div>
-      </div>
-      <button onclick="toggleWrongRouteHistory()" class="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs rounded-xl shadow-lg transition flex items-center gap-1.5 shrink-0">
-        <span class="material-symbols-outlined text-base">route</span>
-        <span id="toggle-history-text">View Wrong Route History</span>
-      </button>
-    </div>
+    <script>
+      let map;
+      const memberMarkers = {};
+      const routePolylines = {};
+      const wrongRoutePolylines = {};
+      const wrongRouteLayerGroup = L.layerGroup();
+      let showWrongRouteHistory = false;
+      let cachedRoutes = [];
 
-    <!-- Live Map Card -->
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl space-y-3">
-      <div class="flex items-center justify-between px-1">
-        <h3 class="text-sm font-bold text-white flex items-center gap-2">
-          <span class="material-symbols-outlined text-indigo-400">map</span>
-          <span>Live Tracking & Route Monitoring</span>
-        </h3>
-        <button onclick="toggleWrongRouteHistory()" class="text-xs text-rose-400 hover:text-rose-300 font-semibold flex items-center gap-1">
-          <span class="material-symbols-outlined text-sm">history</span>
-          <span>Wrong Route History</span>
-        </button>
-      </div>
-      <div id="live-tracking-map" class="w-full h-[550px] rounded-xl border border-slate-800 overflow-hidden z-10"></div>
-    </div>
+      document.addEventListener('DOMContentLoaded', () => {
+        map = L.map('live-tracking-map').setView([28.6139, 77.2090], 11);
 
-  </main>
-</div>
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '© OpenStreetMap'
+        }).addTo(map);
 
-<script>
-  let map;
-  const memberMarkers = {};
-  const routePolylines = {};
-  const wrongRoutePolylines = {};
-  const wrongRouteLayerGroup = L.layerGroup();
-  let showWrongRouteHistory = false;
-  let cachedRoutes = [];
+        wrongRouteLayerGroup.addTo(map);
 
-  document.addEventListener('DOMContentLoaded', () => {
-    map = L.map('live-tracking-map').setView([28.6139, 77.2090], 11);
+        setTimeout(() => {
+          map.invalidateSize();
+        }, 200);
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '© OpenStreetMap'
-    }).addTo(map);
-
-    wrongRouteLayerGroup.addTo(map);
-
-    setTimeout(() => {
-      map.invalidateSize();
-    }, 200);
-
-    fetchLocations();
-    setInterval(fetchLocations, 5000);
-  });
-
-  function toggleWrongRouteHistory() {
-    showWrongRouteHistory = !showWrongRouteHistory;
-    const btnText = document.getElementById('toggle-history-text');
-    if (btnText) {
-      btnText.innerText = showWrongRouteHistory ? "Hide Wrong Route History" : "View Wrong Route History";
-    }
-    renderWrongRouteHistories();
-  }
-
-  async function fetchOSRMRoutePoints(sLat, sLng, eLat, eLng) {
-    try {
-      const url = `https://router.project-osrm.org/route/v1/driving/${sLng},${sLat};${eLng},${eLat}?overview=full&geometries=geojson`;
-      const res = await fetch(url);
-      const data = await res.json();
-      if (data.routes && data.routes.length > 0) {
-        return data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
-      }
-    } catch (e) {
-      console.error(e);
-    }
-    return [[sLat, sLng], [eLat, eLng]];
-  }
-
-  async function fetchLocations() {
-    try {
-      const res = await fetch('/api/location/group-locations');
-      const data = await res.json();
-
-      if (!data.success) return;
-
-      const locations = data.locations || [];
-      const routes = data.routes || [];
-      cachedRoutes = routes;
-
-      let hasAlert = false;
-
-      // Render assigned routes with OSRM shortest road paths (Normal assigned route remains unchanged)
-      for (const r of routes) {
-        if (!routePolylines[r._id]) {
-          const memberEmail = r.memberId && r.memberId.email ? r.memberId.email : 'Member';
-          L.marker([r.startLatitude, r.startLongitude]).addTo(map).bindPopup(`<b>${memberEmail}</b><br>Start Location`);
-          L.marker([r.endLatitude, r.endLongitude]).addTo(map).bindPopup(`<b>${memberEmail}</b><br>Destination Location`);
-          
-          const color = r.status === 'off_route' ? '#f43f5e' : '#6366f1';
-          const roadPoints = await fetchOSRMRoutePoints(r.startLatitude, r.startLongitude, r.endLatitude, r.endLongitude);
-          
-          routePolylines[r._id] = L.polyline(roadPoints, { color, weight: 5 }).addTo(map);
-        } else {
-          // Update normal assigned route color if status changed
-          const color = r.status === 'off_route' ? '#f43f5e' : '#6366f1';
-          routePolylines[r._id].setStyle({ color });
-        }
-
-        if (r.status === 'off_route') {
-          hasAlert = true;
-        }
-      }
-
-      // Render live member markers
-      locations.forEach(loc => {
-        const mName = loc.memberId ? loc.memberId.name : 'Member';
-        const latLng = [loc.latitude, loc.longitude];
-
-        if (memberMarkers[loc._id]) {
-          memberMarkers[loc._id].setLatLng(latLng);
-        } else {
-          memberMarkers[loc._id] = L.marker(latLng)
-            .addTo(map)
-            .bindPopup(`<b>${mName}</b><br>Updated: ${new Date(loc.updatedAt).toLocaleTimeString()}`);
-        }
+        fetchLocations();
+        setInterval(fetchLocations, 5000);
       });
 
-      const alertBanner = document.getElementById('admin-alert-banner');
-      if (hasAlert) {
-        alertBanner.classList.remove('hidden');
-      } else {
-        alertBanner.classList.add('hidden');
+      let selectedMemberFilter = 'all';
+      let routeMarkers = {};
+
+      function onMemberFilterChange(val) {
+        selectedMemberFilter = val;
+        fetchLocations();
       }
 
-      if (showWrongRouteHistory) {
+      function toggleWrongRouteHistory() {
+        showWrongRouteHistory = !showWrongRouteHistory;
+        const btnText = document.getElementById('toggle-history-text');
+        if (btnText) {
+          btnText.innerText = showWrongRouteHistory ? "Hide Wrong Route History" : "View Wrong Route History";
+        }
         renderWrongRouteHistories();
       }
 
-    } catch (e) {
-      console.error("Failed to fetch group locations:", e);
-    }
-  }
-
-  async function fetchOSRMRouteForWaypoints(points) {
-    if (!points || points.length < 2) return points.map(p => [p.latitude, p.longitude]);
-
-    try {
-      const waypoints = points.map(p => `${p.longitude},${p.latitude}`).join(';');
-      const url = `https://router.project-osrm.org/route/v1/driving/${waypoints}?overview=full&geometries=geojson`;
-      const res = await fetch(url);
-      const data = await res.json();
-      if (data.routes && data.routes.length > 0) {
-        return data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+      async function fetchOSRMRoutePoints(sLat, sLng, eLat, eLng) {
+        try {
+          const url = `https://router.project-osrm.org/route/v1/driving/${sLng},${sLat};${eLng},${eLat}?overview=full&geometries=geojson`;
+          const res = await fetch(url);
+          const data = await res.json();
+          if (data.routes && data.routes.length > 0) {
+            return data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+          }
+        } catch (e) {
+          console.error(e);
+        }
+        return [[sLat, sLng], [eLat, eLng]];
       }
-    } catch (e) {
-      console.error("OSRM Travel History Routing Error:", e);
-    }
-    return points.map(p => [p.latitude, p.longitude]);
-  }
 
-  async function renderWrongRouteHistories() {
-    wrongRouteLayerGroup.clearLayers();
+      async function fetchLocations() {
+        try {
+          const res = await fetch('/api/location/group-locations');
+          const data = await res.json();
 
-    if (!showWrongRouteHistory) return;
+          if (!data.success) return;
 
-    for (const r of cachedRoutes) {
-      const points = r.wrongRoutePoints || [];
-      if (points.length === 0) continue;
+          const locations = data.locations || [];
+          const routes = data.routes || [];
+          cachedRoutes = routes;
 
-      // Reconstruct road-following travel history via OSRM routing engine
-      const roadPathCoords = await fetchOSRMRouteForWaypoints(points);
+          let hasAlert = false;
 
-      // Draw Travel History Polyline following real road network (Blue Road Route)
-      const polyline = L.polyline(roadPathCoords, {
-        color: '#3b82f6',
-        weight: 5,
-        opacity: 0.95
-      });
-      wrongRouteLayerGroup.addLayer(polyline);
+          // Clear markers/routes that no longer belong to active dataset/deleted members
+          const currentLocIds = locations.map(l => l._id.toString());
+          for (const locId in memberMarkers) {
+            if (!currentLocIds.includes(locId)) {
+              map.removeLayer(memberMarkers[locId]);
+              delete memberMarkers[locId];
+            }
+          }
 
-      // Wrong Route Start Marker (First recorded point outside route)
-      const startPt = points[0];
-      const startDate = new Date(startPt.timestamp);
-      const startPopup = `
+          // Filter routes by selected member if specific member is selected
+          const activeRoutes = selectedMemberFilter === 'all'
+            ? routes
+            : routes.filter(r => r.memberId && r.memberId._id.toString() === selectedMemberFilter);
+
+          // Clear previous route polylines & start/end markers not in active filter
+          for (const rId in routePolylines) {
+            map.removeLayer(routePolylines[rId]);
+            delete routePolylines[rId];
+          }
+          for (const rId in routeMarkers) {
+            if (routeMarkers[rId]) {
+              routeMarkers[rId].forEach(m => map.removeLayer(m));
+            }
+            delete routeMarkers[rId];
+          }
+
+          // Render filtered assigned routes
+          for (const r of activeRoutes) {
+            const memberEmail = r.memberId && r.memberId.email ? r.memberId.email : 'Member';
+            const startM = L.marker([r.startLatitude, r.startLongitude]).addTo(map).bindPopup(`<b>${memberEmail}</b><br>Start Location`);
+            const endM = L.marker([r.endLatitude, r.endLongitude]).addTo(map).bindPopup(`<b>${memberEmail}</b><br>Destination Location`);
+            routeMarkers[r._id] = [startM, endM];
+
+            const color = r.status === 'off_route' ? '#f43f5e' : '#6366f1';
+            const roadPoints = await fetchOSRMRoutePoints(r.startLatitude, r.startLongitude, r.endLatitude, r.endLongitude);
+            routePolylines[r._id] = L.polyline(roadPoints, { color, weight: 5 }).addTo(map);
+
+            if (r.status === 'off_route') {
+              hasAlert = true;
+            }
+          }
+
+          // Feature 2 & 3: Render live member markers filtered by selection
+          const activeLocations = selectedMemberFilter === 'all'
+            ? locations
+            : locations.filter(loc => loc.memberId && loc.memberId._id.toString() === selectedMemberFilter);
+
+          // Hide markers for members not selected
+          for (const locId in memberMarkers) {
+            map.removeLayer(memberMarkers[locId]);
+            delete memberMarkers[locId];
+          }
+
+          activeLocations.forEach(loc => {
+            const mName = loc.memberId ? loc.memberId.name : 'Member';
+            const latLng = [loc.latitude, loc.longitude];
+
+            memberMarkers[loc._id] = L.marker(latLng)
+              .addTo(map)
+              .bindPopup(`<b>${mName}</b><br>Updated: ${new Date(loc.updatedAt).toLocaleTimeString()}`);
+          });
+
+          const alertBanner = document.getElementById('admin-alert-banner');
+          if (hasAlert) {
+            alertBanner.classList.remove('hidden');
+          } else {
+            alertBanner.classList.add('hidden');
+          }
+
+          if (showWrongRouteHistory) {
+            renderWrongRouteHistories();
+          }
+
+        } catch (e) {
+          console.error("Failed to fetch group locations:", e);
+        }
+      }
+
+
+      async function fetchOSRMRouteForWaypoints(points) {
+        if (!points || points.length < 2) return points.map(p => [p.latitude, p.longitude]);
+
+        try {
+          const waypoints = points.map(p => `${p.longitude},${p.latitude}`).join(';');
+          const url = `https://router.project-osrm.org/route/v1/driving/${waypoints}?overview=full&geometries=geojson`;
+          const res = await fetch(url);
+          const data = await res.json();
+          if (data.routes && data.routes.length > 0) {
+            return data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+          }
+        } catch (e) {
+          console.error("OSRM Travel History Routing Error:", e);
+        }
+        return points.map(p => [p.latitude, p.longitude]);
+      }
+
+      async function renderWrongRouteHistories() {
+        wrongRouteLayerGroup.clearLayers();
+
+        if (!showWrongRouteHistory) return;
+
+        for (const r of cachedRoutes) {
+          const points = r.wrongRoutePoints || [];
+          if (points.length === 0) continue;
+
+          // Reconstruct road-following travel history via OSRM routing engine
+          const roadPathCoords = await fetchOSRMRouteForWaypoints(points);
+
+          // Draw Travel History Polyline following real road network (Blue Road Route)
+          const polyline = L.polyline(roadPathCoords, {
+            color: '#3b82f6',
+            weight: 5,
+            opacity: 0.95
+          });
+          wrongRouteLayerGroup.addLayer(polyline);
+
+          // Wrong Route Start Marker (First recorded point outside route)
+          const startPt = points[0];
+          const startDate = new Date(startPt.timestamp);
+          const startPopup = `
         <div style="font-family: sans-serif; font-size: 12px; line-height: 1.4;">
           <b style="color: #ef4444; font-size: 13px;">Wrong Route Start</b><br/>
           <b>Date:</b> ${startDate.toLocaleDateString()}<br/>
@@ -218,15 +275,15 @@
           <b>Longitude:</b> ${startPt.longitude}
         </div>
       `;
-      const startMarker = L.marker([startPt.latitude, startPt.longitude])
-        .bindPopup(startPopup);
-      wrongRouteLayerGroup.addLayer(startMarker);
+          const startMarker = L.marker([startPt.latitude, startPt.longitude])
+            .bindPopup(startPopup);
+          wrongRouteLayerGroup.addLayer(startMarker);
 
-      // Wrong Route End Marker (Last recorded point outside route)
-      const lastIdx = points.length - 1;
-      const endPt = points[lastIdx];
-      const endDate = new Date(endPt.timestamp);
-      const endPopup = `
+          // Wrong Route End Marker (Last recorded point outside route)
+          const lastIdx = points.length - 1;
+          const endPt = points[lastIdx];
+          const endDate = new Date(endPt.timestamp);
+          const endPopup = `
         <div style="font-family: sans-serif; font-size: 12px; line-height: 1.4;">
           <b style="color: #ef4444; font-size: 13px;">Wrong Route End</b><br/>
           <b>Date:</b> ${endDate.toLocaleDateString()}<br/>
@@ -235,15 +292,15 @@
           <b>Longitude:</b> ${endPt.longitude}
         </div>
       `;
-      const endMarker = L.marker([endPt.latitude, endPt.longitude])
-        .bindPopup(endPopup);
-      wrongRouteLayerGroup.addLayer(endMarker);
+          const endMarker = L.marker([endPt.latitude, endPt.longitude])
+            .bindPopup(endPopup);
+          wrongRouteLayerGroup.addLayer(endMarker);
 
-      // Intermediate recorded points along traveled path (Red Waypoint Markers)
-      points.forEach((pt, idx) => {
-        if (idx > 0 && idx < points.length - 1) {
-          const ptDate = new Date(pt.timestamp);
-          const ptPopup = `
+          // Intermediate recorded points along traveled path (Red Waypoint Markers)
+          points.forEach((pt, idx) => {
+            if (idx > 0 && idx < points.length - 1) {
+              const ptDate = new Date(pt.timestamp);
+              const ptPopup = `
             <div style="font-family: sans-serif; font-size: 12px; line-height: 1.4;">
               <b style="color: #ef4444;">Wrong Route Waypoint #${idx + 1}</b><br/>
               <b>Date:</b> ${ptDate.toLocaleDateString()}<br/>
@@ -252,15 +309,15 @@
               <b>Longitude:</b> ${pt.longitude}
             </div>
           `;
-          const circleMarker = L.circleMarker([pt.latitude, pt.longitude], {
-            radius: 5,
-            color: '#ef4444',
-            fillColor: '#f87171',
-            fillOpacity: 0.9
-          }).bindPopup(ptPopup);
-          wrongRouteLayerGroup.addLayer(circleMarker);
+              const circleMarker = L.circleMarker([pt.latitude, pt.longitude], {
+                radius: 5,
+                color: '#ef4444',
+                fillColor: '#f87171',
+                fillOpacity: 0.9
+              }).bindPopup(ptPopup);
+              wrongRouteLayerGroup.addLayer(circleMarker);
+            }
+          });
         }
-      });
-    }
-  }
-</script>
+      }
+    </script>

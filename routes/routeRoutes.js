@@ -17,4 +17,9 @@ router.post('/api/location/update', protect, routeController.apiUpdateLocation);
 router.get('/api/location/group-locations', protect, adminOnly, routeController.apiGetGroupLocations);
 router.get('/api/location/wrong-route-history/:memberId', protect, routeController.apiGetWrongRouteHistory);
 
+// Route History Routes (Admin only)
+router.get('/route-history', protect, adminOnly, routeController.renderRouteHistoryPage);
+router.get('/route-history/:historyId', protect, adminOnly, routeController.renderRouteHistoryViewerPage);
+
 module.exports = router;
+
