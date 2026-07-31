@@ -129,6 +129,17 @@ const apiUpdateLocation = async (req, res) => {
       parseFloat(longitude)
     );
 
+    // Emit Socket.IO Real-Time Alert to Admin Portal ONLY when new out-of-route event triggers
+    if (result.alertStatus && result.alertStatus.outOfRoute && result.alertStatus.newlyTriggered && req.io) {
+      const now = new Date();
+      req.io.emit('out_of_route_alert', {
+        date: now.toLocaleDateString(),
+        time: now.toLocaleTimeString(),
+        message: 'Member has left the assigned route.'
+      });
+    }
+
+
     return res.json({
       success: true,
       data: result.liveLocation,
@@ -139,6 +150,7 @@ const apiUpdateLocation = async (req, res) => {
     return res.status(500).json({ success: false, message: error.message });
   }
 };
+
 
 // GET /api/location/group-locations - JSON API endpoint for Admin live map polling
 const apiGetGroupLocations = async (req, res) => {

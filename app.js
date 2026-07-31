@@ -25,6 +25,26 @@ app.set('layout', 'layouts/layout');
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
+const http = require('http');
+const { Server } = require('socket.io');
+
+const server = http.createServer(app);
+const io = new Server(server);
+
+// Attach Socket.IO instance to req object
+app.use((req, res, next) => {
+  req.io = io;
+  next();
+});
+
+// Socket.IO Connection Handler
+io.on('connection', (socket) => {
+  console.log('Socket connected:', socket.id);
+  socket.on('disconnect', () => {
+    console.log('Socket disconnected:', socket.id);
+  });
+});
+
 const authRoutes = require('./routes/authRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const groupRoutes = require('./routes/groupRoutes');
@@ -42,8 +62,10 @@ app.use('/', groupRoutes);
 app.use('/', routeRoutes);
 
 // Start Server
-app.listen(config.PORT, () => {
+server.listen(config.PORT, () => {
   console.log(`Server running in development mode on http://localhost:${config.PORT}`);
 });
 
-module.exports = app;
+module.exports = { app, server, io };
+
+

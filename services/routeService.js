@@ -64,7 +64,7 @@ const updateLiveLocation = async (memberId, latitude, longitude) => {
 
   // Check against assigned route
   const route = await Route.findOne({ memberId });
-  let alertStatus = { outOfRoute: false, distanceMeters: 0 };
+  let alertStatus = { outOfRoute: false, distanceMeters: 0, newlyTriggered: false };
 
   if (route) {
     alertStatus = isOutOfRoute(
@@ -76,6 +76,8 @@ const updateLiveLocation = async (memberId, latitude, longitude) => {
       route.endLongitude
     );
 
+    const previousStatus = route.status;
+
     if (alertStatus.outOfRoute) {
       route.status = 'off_route';
       if (!route.wrongRoutePoints) {
@@ -86,6 +88,11 @@ const updateLiveLocation = async (memberId, latitude, longitude) => {
         longitude,
         timestamp: new Date()
       });
+
+      // Mark newlyTriggered = true ONLY when transitioning into off_route state
+      if (previousStatus !== 'off_route') {
+        alertStatus.newlyTriggered = true;
+      }
     } else {
       route.status = 'active';
     }
@@ -94,6 +101,7 @@ const updateLiveLocation = async (memberId, latitude, longitude) => {
 
   return { liveLocation, route, alertStatus };
 };
+
 
 module.exports = {
   assignRoute,
