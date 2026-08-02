@@ -180,7 +180,7 @@
             const endM = L.marker([r.endLatitude, r.endLongitude]).addTo(map).bindPopup(`<b>${memberEmail}</b><br>Destination Location`);
             routeMarkers[r._id] = [startM, endM];
 
-            const color = r.status === 'off_route' ? '#f43f5e' : '#6366f1';
+            const color = '#6366f1'; // Keep assigned shortest route BLUE and unchanged
             const roadPoints = await fetchOSRMRoutePoints(r.startLatitude, r.startLongitude, r.endLatitude, r.endLongitude);
             routePolylines[r._id] = L.polyline(roadPoints, { color, weight: 5 }).addTo(map);
 
@@ -252,76 +252,87 @@
             continue;
           }
 
-          const points = r.wrongRoutePoints || [];
-          if (points.length === 0) continue;
+          // Support separate deviation histories in r.wrongRouteDeviations or fallback to r.wrongRoutePoints
+          const deviations = (r.wrongRouteDeviations && r.wrongRouteDeviations.length > 0)
+            ? r.wrongRouteDeviations
+            : (r.wrongRoutePoints && r.wrongRoutePoints.length > 0 ? [{ points: r.wrongRoutePoints }] : []);
 
-          // Reconstruct road-following travel history via OSRM routing engine
-          const roadPathCoords = await fetchOSRMRouteForWaypoints(points);
+          if (deviations.length === 0) continue;
 
-          // Draw Travel History Polyline in RED (#ef4444) as requested
-          const polyline = L.polyline(roadPathCoords, {
-            color: '#ef4444',
-            weight: 5,
-            opacity: 0.95
-          });
-          wrongRouteLayerGroup.addLayer(polyline);
+          for (let devIdx = 0; devIdx < deviations.length; devIdx++) {
+            const dev = deviations[devIdx];
+            const points = dev.points || [];
+            if (points.length === 0) continue;
 
+            // Reconstruct road-following travel history for this deviation segment
+            const roadPathCoords = await fetchOSRMRouteForWaypoints(points);
 
-          // Wrong Route Start Marker (First recorded point outside route)
-          const startPt = points[0];
-          const startDate = new Date(startPt.timestamp);
-          const startPopup = `
-        <div style="font-family: sans-serif; font-size: 12px; line-height: 1.4;">
-          <b style="color: #ef4444; font-size: 13px;">Wrong Route Start</b><br/>
-          <b>Date:</b> ${startDate.toLocaleDateString()}<br/>
-          <b>Time:</b> ${startDate.toLocaleTimeString()}<br/>
-          <b>Latitude:</b> ${startPt.latitude}<br/>
-          <b>Longitude:</b> ${startPt.longitude}
-        </div>
-      `;
-          const startMarker = L.marker([startPt.latitude, startPt.longitude])
-            .bindPopup(startPopup);
-          wrongRouteLayerGroup.addLayer(startMarker);
+            // Draw Off-Route Travel History Polyline in RED (#ef4444)
+            const polyline = L.polyline(roadPathCoords, {
+              color: '#ef4444',
+              weight: 5,
+              opacity: 0.95
+            });
+            wrongRouteLayerGroup.addLayer(polyline);
 
-          // Wrong Route End Marker (Last recorded point outside route)
-          const lastIdx = points.length - 1;
-          const endPt = points[lastIdx];
-          const endDate = new Date(endPt.timestamp);
-          const endPopup = `
-        <div style="font-family: sans-serif; font-size: 12px; line-height: 1.4;">
-          <b style="color: #ef4444; font-size: 13px;">Wrong Route End</b><br/>
-          <b>Date:</b> ${endDate.toLocaleDateString()}<br/>
-          <b>Time:</b> ${endDate.toLocaleTimeString()}<br/>
-          <b>Latitude:</b> ${endPt.latitude}<br/>
-          <b>Longitude:</b> ${endPt.longitude}
-        </div>
-      `;
-          const endMarker = L.marker([endPt.latitude, endPt.longitude])
-            .bindPopup(endPopup);
-          wrongRouteLayerGroup.addLayer(endMarker);
+            // Deviation Start Marker (First recorded point outside route for this deviation)
+            const startPt = points[0];
+            const startDate = new Date(startPt.timestamp);
+            const startPopup = `
+              <div style="font-family: sans-serif; font-size: 12px; line-height: 1.4;">
+                <b style="color: #ef4444; font-size: 13px;">Wrong Route #${devIdx + 1} Start</b><br/>
+                <b>Date:</b> ${startDate.toLocaleDateString()}<br/>
+                <b>Time:</b> ${startDate.toLocaleTimeString()}<br/>
+                <b>Latitude:</b> ${startPt.latitude}<br/>
+                <b>Longitude:</b> ${startPt.longitude}
+              </div>
+            `;
+            const startMarker = L.marker([startPt.latitude, startPt.longitude])
+              .bindPopup(startPopup);
+            wrongRouteLayerGroup.addLayer(startMarker);
 
-          // Intermediate recorded points along traveled path (Red Waypoint Markers)
-          points.forEach((pt, idx) => {
-            if (idx > 0 && idx < points.length - 1) {
-              const ptDate = new Date(pt.timestamp);
-              const ptPopup = `
-            <div style="font-family: sans-serif; font-size: 12px; line-height: 1.4;">
-              <b style="color: #ef4444;">Wrong Route Waypoint #${idx + 1}</b><br/>
-              <b>Date:</b> ${ptDate.toLocaleDateString()}<br/>
-              <b>Time:</b> ${ptDate.toLocaleTimeString()}<br/>
-              <b>Latitude:</b> ${pt.latitude}<br/>
-              <b>Longitude:</b> ${pt.longitude}
-            </div>
-          `;
-              const circleMarker = L.circleMarker([pt.latitude, pt.longitude], {
-                radius: 5,
-                color: '#ef4444',
-                fillColor: '#f87171',
-                fillOpacity: 0.9
-              }).bindPopup(ptPopup);
-              wrongRouteLayerGroup.addLayer(circleMarker);
+            // Deviation End Marker (Last recorded point outside route for this deviation)
+            if (points.length > 1) {
+              const lastIdx = points.length - 1;
+              const endPt = points[lastIdx];
+              const endDate = new Date(endPt.timestamp);
+              const endPopup = `
+                <div style="font-family: sans-serif; font-size: 12px; line-height: 1.4;">
+                  <b style="color: #ef4444; font-size: 13px;">Wrong Route #${devIdx + 1} ${dev.endTime ? 'End' : 'Current'}</b><br/>
+                  <b>Date:</b> ${endDate.toLocaleDateString()}<br/>
+                  <b>Time:</b> ${endDate.toLocaleTimeString()}<br/>
+                  <b>Latitude:</b> ${endPt.latitude}<br/>
+                  <b>Longitude:</b> ${endPt.longitude}
+                </div>
+              `;
+              const endMarker = L.marker([endPt.latitude, endPt.longitude])
+                .bindPopup(endPopup);
+              wrongRouteLayerGroup.addLayer(endMarker);
             }
-          });
+
+            // Intermediate waypoint markers along traveled path
+            points.forEach((pt, idx) => {
+              if (idx > 0 && idx < points.length - 1) {
+                const ptDate = new Date(pt.timestamp);
+                const ptPopup = `
+                  <div style="font-family: sans-serif; font-size: 12px; line-height: 1.4;">
+                    <b style="color: #ef4444;">Wrong Route #${devIdx + 1} Waypoint #${idx + 1}</b><br/>
+                    <b>Date:</b> ${ptDate.toLocaleDateString()}<br/>
+                    <b>Time:</b> ${ptDate.toLocaleTimeString()}<br/>
+                    <b>Latitude:</b> ${pt.latitude}<br/>
+                    <b>Longitude:</b> ${pt.longitude}
+                  </div>
+                `;
+                const circleMarker = L.circleMarker([pt.latitude, pt.longitude], {
+                  radius: 5,
+                  color: '#ef4444',
+                  fillColor: '#f87171',
+                  fillOpacity: 0.9
+                }).bindPopup(ptPopup);
+                wrongRouteLayerGroup.addLayer(circleMarker);
+              }
+            });
+          }
         }
       }
     </script>

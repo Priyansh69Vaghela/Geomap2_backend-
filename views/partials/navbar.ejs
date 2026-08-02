@@ -69,6 +69,7 @@
               <span>OUT OF ROUTE ALERT</span>
               <span class="text-slate-400 font-normal">${data.date || ''} ${data.time || ''}</span>
             </div>
+            ${data.memberEmail ? `<p class="text-xs font-medium text-rose-300">${data.memberEmail}</p>` : ''}
             <p class="text-xs font-bold text-white">${data.message || 'Member has left the assigned route.'}</p>
           </div>
           <button onclick="this.parentElement.remove()" class="text-slate-500 hover:text-white p-1">

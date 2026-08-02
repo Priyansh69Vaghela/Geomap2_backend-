@@ -13,6 +13,7 @@ const assignRoute = async ({ memberId, startLatitude, startLongitude, endLatitud
     route.endLongitude = endLongitude;
     route.status = 'assigned';
     route.wrongRoutePoints = [];
+    route.wrongRouteDeviations = [];
     await route.save();
   } else {
     route = await Route.create({
@@ -22,7 +23,8 @@ const assignRoute = async ({ memberId, startLatitude, startLongitude, endLatitud
       endLatitude,
       endLongitude,
       status: 'assigned',
-      wrongRoutePoints: []
+      wrongRoutePoints: [],
+      wrongRouteDeviations: []
     });
   }
 
@@ -46,8 +48,6 @@ const assignRoute = async ({ memberId, startLatitude, startLongitude, endLatitud
   return route;
 };
 
-
-
 // Get route for a member
 const getMemberRoute = async (memberId) => {
   return await Route.findOne({ memberId });
@@ -55,12 +55,16 @@ const getMemberRoute = async (memberId) => {
 
 // Update live location and check out-of-route status
 const updateLiveLocation = async (memberId, latitude, longitude) => {
+  const User = require('../models/userModel');
+
   // Update or insert live location
   const liveLocation = await LiveLocation.findOneAndUpdate(
     { memberId },
     { latitude, longitude, updatedAt: new Date() },
     { upsert: true, new: true }
   );
+
+  const member = await User.findById(memberId);
 
   // Check against assigned route
   const route = await Route.findOne({ memberId });
@@ -77,29 +81,64 @@ const updateLiveLocation = async (memberId, latitude, longitude) => {
     );
 
     const previousStatus = route.status;
+    const now = new Date();
+
+    if (!route.wrongRouteDeviations) {
+      route.wrongRouteDeviations = [];
+    }
+    if (!route.wrongRoutePoints) {
+      route.wrongRoutePoints = [];
+    }
 
     if (alertStatus.outOfRoute) {
       route.status = 'off_route';
-      if (!route.wrongRoutePoints) {
-        route.wrongRoutePoints = [];
-      }
       route.wrongRoutePoints.push({
         latitude,
         longitude,
-        timestamp: new Date()
+        timestamp: now
       });
 
-      // Mark newlyTriggered = true ONLY when transitioning into off_route state
       if (previousStatus !== 'off_route') {
+        // Transition from on-route to off-route: create a NEW separate deviation history
         alertStatus.newlyTriggered = true;
+        route.wrongRouteDeviations.push({
+          startTime: now,
+          points: [{ latitude, longitude, timestamp: now }]
+        });
+      } else {
+        // Continuously append to current active deviation history segment
+        let activeDev = route.wrongRouteDeviations[route.wrongRouteDeviations.length - 1];
+        if (!activeDev || activeDev.endTime) {
+          route.wrongRouteDeviations.push({
+            startTime: now,
+            points: [{ latitude, longitude, timestamp: now }]
+          });
+        } else {
+          activeDev.points.push({ latitude, longitude, timestamp: now });
+        }
+        alertStatus.newlyTriggered = false;
       }
     } else {
+      // Return to assigned route: stop recording current deviation
+      if (previousStatus === 'off_route') {
+        const activeDev = route.wrongRouteDeviations[route.wrongRouteDeviations.length - 1];
+        if (activeDev && !activeDev.endTime) {
+          activeDev.endTime = now;
+        }
+      }
       route.status = 'active';
+      alertStatus.newlyTriggered = false;
     }
     await route.save();
   }
 
-  return { liveLocation, route, alertStatus };
+  return {
+    liveLocation,
+    route,
+    alertStatus,
+    memberEmail: member ? member.email : '',
+    memberName: member ? member.name : ''
+  };
 };
 
 

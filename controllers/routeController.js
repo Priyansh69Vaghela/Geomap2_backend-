@@ -133,6 +133,8 @@ const apiUpdateLocation = async (req, res) => {
     if (result.alertStatus && result.alertStatus.outOfRoute && result.alertStatus.newlyTriggered && req.io) {
       const now = new Date();
       req.io.emit('out_of_route_alert', {
+        memberEmail: result.memberEmail || (req.user ? req.user.email : ''),
+        memberName: result.memberName || (req.user ? req.user.name : ''),
         date: now.toLocaleDateString(),
         time: now.toLocaleTimeString(),
         message: 'Member has left the assigned route.'
