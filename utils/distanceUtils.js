@@ -15,19 +15,40 @@ const haversineDistanceMeters = (lat1, lon1, lat2, lon2) => {
   return R * c; // Distance in meters
 };
 
-// Calculate minimum distance (meters) from a point to a route line segment
+// Calculate minimum perpendicular distance (meters) from point P to line segment S -> E
 const distanceFromRouteSegment = (pLat, pLng, sLat, sLng, eLat, eLng) => {
-  // Distance to start point
-  const distStart = haversineDistanceMeters(pLat, pLng, sLat, sLng);
-  // Distance to end point
-  const distEnd = haversineDistanceMeters(pLat, pLng, eLat, eLng);
-  
-  // Approximate minimum distance to route line
-  return Math.min(distStart, distEnd);
+  const R = 6371000;
+  const rad = Math.PI / 180;
+
+  // Convert to planar projection relative to start point
+  const xP = (pLng - sLng) * Math.cos(((sLat + pLat) / 2) * rad) * rad * R;
+  const yP = (pLat - sLat) * rad * R;
+
+  const xE = (eLng - sLng) * Math.cos(((sLat + eLat) / 2) * rad) * rad * R;
+  const yE = (eLat - sLat) * rad * R;
+
+  const segLenSq = xE * xE + yE * yE;
+
+  if (segLenSq === 0) {
+    return haversineDistanceMeters(pLat, pLng, sLat, sLng);
+  }
+
+  // Projection parameter t (clamped to 0..1 for line segment bounds)
+  let t = (xP * xE + yP * yE) / segLenSq;
+  t = Math.max(0, Math.min(1, t));
+
+  // Projected point on segment
+  const projX = t * xE;
+  const projY = t * yE;
+
+  const dx = xP - projX;
+  const dy = yP - projY;
+
+  return Math.sqrt(dx * dx + dy * dy);
 };
 
-// Check if user is out of route (threshold: 500 meters)
-const isOutOfRoute = (pLat, pLng, sLat, sLng, eLat, eLng, thresholdMeters = 500) => {
+// Check if user is out of route (threshold: 50 meters for precise detection)
+const isOutOfRoute = (pLat, pLng, sLat, sLng, eLat, eLng, thresholdMeters = 50) => {
   const distance = distanceFromRouteSegment(pLat, pLng, sLat, sLng, eLat, eLng);
   return {
     outOfRoute: distance > thresholdMeters,

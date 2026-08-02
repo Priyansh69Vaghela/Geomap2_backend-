@@ -118,8 +118,10 @@
 
     // Render Wrong Route / Travel History for this member if present
     if (wrongRoutePoints && wrongRoutePoints.length > 0) {
-      const wrongRoadCoords = await fetchOSRMRouteForWaypoints(wrongRoutePoints);
-      L.polyline(wrongRoadCoords, { color: '#ef4444', weight: 5, opacity: 0.95 }).addTo(map);
+      const wrongCoords = wrongRoutePoints.map(p => [p.latitude, p.longitude]);
+      if (wrongCoords.length >= 2) {
+        L.polyline(wrongCoords, { color: '#ef4444', weight: 5, opacity: 0.95 }).addTo(map);
+      }
 
       wrongRoutePoints.forEach((pt, idx) => {
         const ptDate = new Date(pt.timestamp);
@@ -130,7 +132,7 @@
           fillOpacity: 0.9
         }).addTo(map).bindPopup(`
           <div style="font-family: sans-serif; font-size: 12px;">
-            <b style="color: #ef4444;">Off-Route Point #${idx + 1}</b><br/>
+            <b style="color: #ef4444;">Off-Route History Point #${idx + 1}</b><br/>
             <b>Time:</b> ${ptDate.toLocaleTimeString()}<br/>
             <b>Coordinates:</b> ${pt.latitude}, ${pt.longitude}
           </div>
