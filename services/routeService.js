@@ -130,6 +130,16 @@ const updateLiveLocation = async (memberId, latitude, longitude) => {
       alertStatus.newlyTriggered = false;
     }
     await route.save();
+
+    // Also sync off-route points and deviations to the latest RouteHistory record for permanent persistence
+    const RouteHistory = require('../models/routeHistoryModel');
+    const latestHistory = await RouteHistory.findOne({ memberId }).sort({ assignedAt: -1 });
+    if (latestHistory) {
+      latestHistory.wrongRoutePoints = route.wrongRoutePoints;
+      latestHistory.wrongRouteDeviations = route.wrongRouteDeviations;
+      latestHistory.status = route.status;
+      await latestHistory.save();
+    }
   }
 
   return {

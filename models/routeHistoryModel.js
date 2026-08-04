@@ -40,7 +40,27 @@ const routeHistorySchema = new mongoose.Schema(
     assignedAt: {
       type: Date,
       default: Date.now
-    }
+    },
+    wrongRoutePoints: [
+      {
+        latitude: { type: Number, required: true },
+        longitude: { type: Number, required: true },
+        timestamp: { type: Date, default: Date.now }
+      }
+    ],
+    wrongRouteDeviations: [
+      {
+        startTime: { type: Date, default: Date.now },
+        endTime: { type: Date },
+        points: [
+          {
+            latitude: { type: Number, required: true },
+            longitude: { type: Number, required: true },
+            timestamp: { type: Date, default: Date.now }
+          }
+        ]
+      }
+    ]
   },
   {
     timestamps: true

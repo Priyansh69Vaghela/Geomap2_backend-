@@ -220,10 +220,19 @@ const renderRouteHistoryViewerPage = async (req, res) => {
 
     const route = await Route.findOne({ memberId: historyRecord.memberId });
 
+    const wrongRouteDeviations = (historyRecord.wrongRouteDeviations && historyRecord.wrongRouteDeviations.length > 0)
+      ? historyRecord.wrongRouteDeviations
+      : (route ? route.wrongRouteDeviations || [] : []);
+
+    const wrongRoutePoints = (historyRecord.wrongRoutePoints && historyRecord.wrongRoutePoints.length > 0)
+      ? historyRecord.wrongRoutePoints
+      : (route ? route.wrongRoutePoints || [] : []);
+
     res.render('route-history-viewer', {
       title: 'Historical Route Viewer - Guardian System',
       historyRecord,
-      wrongRoutePoints: route ? route.wrongRoutePoints || [] : []
+      wrongRouteDeviations,
+      wrongRoutePoints
     });
   } catch (error) {
     res.status(500).render('error', { title: 'Viewer Error', message: error.message });

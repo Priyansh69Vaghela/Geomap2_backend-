@@ -58,7 +58,8 @@
 <script>
   let map;
   const historyData = <%- JSON.stringify(historyRecord) %>;
-  const wrongRoutePoints = <%- JSON.stringify(wrongRoutePoints) %>;
+  const wrongRouteDeviations = <%- JSON.stringify(wrongRouteDeviations || []) %>;
+  const wrongRoutePoints = <%- JSON.stringify(wrongRoutePoints || []) %>;
 
   async function fetchOSRMRoutePoints(sLat, sLng, eLat, eLng) {
     try {
@@ -76,18 +77,30 @@
 
   async function fetchOSRMRouteForWaypoints(points) {
     if (!points || points.length < 2) return points.map(p => [p.latitude, p.longitude]);
-    try {
-      const waypoints = points.map(p => `${p.longitude},${p.latitude}`).join(';');
-      const url = `https://router.project-osrm.org/route/v1/driving/${waypoints}?overview=full&geometries=geojson`;
-      const res = await fetch(url);
-      const data = await res.json();
-      if (data.routes && data.routes.length > 0) {
-        return data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+    
+    const chunkSize = 25;
+    const allRoadCoords = [];
+    
+    for (let i = 0; i < points.length - 1; i += (chunkSize - 1)) {
+      const chunk = points.slice(i, i + chunkSize);
+      if (chunk.length < 2) continue;
+      try {
+        const waypoints = chunk.map(p => `${p.longitude},${p.latitude}`).join(';');
+        const url = `https://router.project-osrm.org/route/v1/driving/${waypoints}?overview=full&geometries=geojson`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.routes && data.routes.length > 0) {
+          const coords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+          allRoadCoords.push(...coords);
+        } else {
+          allRoadCoords.push(...chunk.map(p => [p.latitude, p.longitude]));
+        }
+      } catch (e) {
+        console.error("OSRM Waypoint Error:", e);
+        allRoadCoords.push(...chunk.map(p => [p.latitude, p.longitude]));
       }
-    } catch (e) {
-      console.error(e);
     }
-    return points.map(p => [p.latitude, p.longitude]);
+    return allRoadCoords.length > 0 ? allRoadCoords : points.map(p => [p.latitude, p.longitude]);
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
@@ -107,7 +120,7 @@
       .addTo(map)
       .bindPopup(`<b>${historyData.memberName}</b><br/>Destination`);
 
-    // Fetch and render assigned road polyline
+    // Fetch and render assigned road polyline (BLUE)
     const roadPoints = await fetchOSRMRoutePoints(
       historyData.startLatitude,
       historyData.startLongitude,
@@ -116,25 +129,47 @@
     );
     L.polyline(roadPoints, { color: '#6366f1', weight: 5, opacity: 0.9 }).addTo(map);
 
-    // Render Wrong Route / Travel History for this member if present
-    if (wrongRoutePoints && wrongRoutePoints.length > 0) {
-      const wrongCoords = wrongRoutePoints.map(p => [p.latitude, p.longitude]);
-      if (wrongCoords.length >= 2) {
-        L.polyline(wrongCoords, { color: '#ef4444', weight: 5, opacity: 0.95 }).addTo(map);
+    // Reconstruct and Render Wrong Route / Travel History following actual roads (RED)
+    const deviationsToRender = (wrongRouteDeviations && wrongRouteDeviations.length > 0)
+      ? wrongRouteDeviations
+      : (wrongRoutePoints && wrongRoutePoints.length > 0 ? [{ points: wrongRoutePoints }] : []);
+
+    for (let devIdx = 0; devIdx < deviationsToRender.length; devIdx++) {
+      const dev = deviationsToRender[devIdx];
+      const pts = dev.points || [];
+      if (pts.length === 0) continue;
+
+      // Reconstruct actual road path through streets using OSRM
+      if (pts.length >= 2) {
+        const roadPathCoords = await fetchOSRMRouteForWaypoints(pts);
+        L.polyline(roadPathCoords, {
+          color: '#ef4444',
+          weight: 5,
+          opacity: 0.95
+        }).addTo(map);
       }
 
-      wrongRoutePoints.forEach((pt, idx) => {
+      // Render interactive RED history markers for every recorded GPS update point
+      pts.forEach((pt, idx) => {
         const ptDate = new Date(pt.timestamp);
+        const isStart = (idx === 0);
+        const isEnd = (idx === pts.length - 1);
+        let titleText = `Off-Route History Point #${idx + 1}`;
+        if (isStart) titleText = `Wrong Route #${devIdx + 1} Start`;
+        else if (isEnd) titleText = `Wrong Route #${devIdx + 1} ${dev.endTime ? 'End' : 'Location'}`;
+
         L.circleMarker([pt.latitude, pt.longitude], {
-          radius: 6,
+          radius: isStart || isEnd ? 7 : 5,
           color: '#ef4444',
-          fillColor: '#f87171',
-          fillOpacity: 0.9
+          fillColor: isStart || isEnd ? '#dc2626' : '#f87171',
+          fillOpacity: 0.95
         }).addTo(map).bindPopup(`
-          <div style="font-family: sans-serif; font-size: 12px;">
-            <b style="color: #ef4444;">Off-Route History Point #${idx + 1}</b><br/>
+          <div style="font-family: sans-serif; font-size: 12px; line-height: 1.4;">
+            <b style="color: #ef4444; font-size: 13px;">${titleText}</b><br/>
+            <b>Date:</b> ${ptDate.toLocaleDateString()}<br/>
             <b>Time:</b> ${ptDate.toLocaleTimeString()}<br/>
-            <b>Coordinates:</b> ${pt.latitude}, ${pt.longitude}
+            <b>Latitude:</b> ${pt.latitude.toFixed(6)}<br/>
+            <b>Longitude:</b> ${pt.longitude.toFixed(6)}
           </div>
         `);
       });
